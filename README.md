@@ -66,3 +66,7 @@ their results from 11 December 2026 are in the two CSV files beside them.
 
 Nothing in this repository is secret. The deploy scripts read a private key and RPC URLs from a
 local `.env` file, which is git-ignored and not included; `.env.example` shows its fields, all empty.
+
+## Licence
+
+MIT; see `LICENSE`.
