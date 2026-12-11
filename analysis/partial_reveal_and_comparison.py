@@ -1,6 +1,6 @@
 """Partial-reveal sensitivity of the Byzantine rule and an off-chain comparison with Krum,
-Multi-Krum, the trimmed mean and the median. Run from a checkout of gazoy/byzantine:
-    python partial_reveal_and_comparison.py /path/to/byzantine
+Multi-Krum, the trimmed mean and the median. Run from the root of this repository:
+    python analysis/partial_reveal_and_comparison.py .
 Writes partial_reveal_sensitivity.csv and robust_rule_comparison.csv next to this script."""
 import sys, os, json, random
 import numpy as np, pandas as pd
@@ -59,11 +59,14 @@ D2 = ((X[:, None, :] - X[None, :, :]) ** 2).sum(-1)
 score = np.array([np.sort(np.delete(D2[i], i))[:n - f - 2].sum() for i in range(n)])
 krum = np.argmin(score); mk = np.zeros(n, bool); mk[np.argsort(score)[:n - f]] = True
 srt = np.sort(X, 0)
-res = {'Mean (no defence)': (X.mean(0), None), 'Coordinate-wise median': (srt[(n - 1) // 2], None),
+res = {'Mean (no defence)': (X.mean(0), None), 'Coordinate-wise lower median': (srt[(n - 1) // 2], None),
        'Trimmed mean (20 per side)': (srt[f:n - f].mean(0), None), 'Krum (f = 20)': (X[krum], np.arange(n) != krum),
        'Multi-Krum (f = 20, m = 80)': (X[mk].mean(0), ~mk)}
 for K in [6, 3]:
-    v = verdicts(np.arange(100), K); res['Deployed rule, %d MAD' % K] = (tdiv_mean(v).astype(float), ~v)
+    v = verdicts(np.arange(100), K); res['Deployed rule, %d MAD' % K] = (X[v].mean(0), ~v)
+for K in [6, 3]:
+    v = verdicts(np.arange(100), K); res['Deployed rule, %d MAD, integer as on-chain (mean rounded toward zero)' % K] = (tdiv_mean(v).astype(float), ~v)
+res['Oracle: the 80 loyal clients, integer (mean rounded toward zero)'] = (tdiv_mean(~poison).astype(float), poison)
 rows = []
 for name, (g, excl) in res.items():
     r = dict(method=name, L2_to_loyal_mean=np.linalg.norm(g - loyal_mean), mean_abs_diff=np.abs(g - loyal_mean).mean())
@@ -72,4 +75,4 @@ for name, (g, excl) in res.items():
         for t in ['sign-flip', 'noise', 'label-flip', 'small-shift']: r[t] = int((excl & (ROLES == t)).sum())
         r['poisoned_excluded'] = int((excl & poison).sum())
     rows.append(r)
-pd.DataFrame(rows).round(3).to_csv(os.path.join(OUT, 'robust_rule_comparison.csv'), index=False)
+pd.DataFrame(rows).round(6).to_csv(os.path.join(OUT, 'robust_rule_comparison.csv'), index=False)

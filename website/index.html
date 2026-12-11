@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4/JQ/TbZ9h3il0tjPQ/QJuaoMqJ2kuAUP1grcwJ051g='; style-src 'sha256-Go2NNHtkeunLfxlhqksCqanmaIN3nStsTAwXH25fJaY='; img-src data:; connect-src https://eth.blockrazor.xyz https://eth.rpc.blxrbdn.com https://ethereum-rpc.publicnode.com https://rpc.mevblocker.io; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-3iUgzcayW167o0wEPOyNVcgGZBiWd5tFRl0xB+InoME='; style-src 'sha256-Go2NNHtkeunLfxlhqksCqanmaIN3nStsTAwXH25fJaY='; img-src data:; connect-src https://eth.blockrazor.xyz https://eth.rpc.blxrbdn.com https://ethereum-rpc.publicnode.com https://rpc.mevblocker.io; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>Byzantine — 100 mosaics drawn on-chain by a Byzantine-robust rule</title>
@@ -134,7 +134,7 @@ footer { margin:3rem 0 2.5rem; padding-top:1.2rem; border-top:1px solid var(--li
 
   <section aria-labelledby="h-what">
     <h2 id="h-what">What happened in the round</h2>
-    <p>One hundred clients were each given a share of the same small task and trained the same tiny network: five inputs, two hidden layers of eight units, one output — 129 whole numbers, each between −128 and 127. Eighty clients trained honestly. Twenty were Byzantine: some flipped the sign of their update, some added noise, some trained on scrambled labels, some shifted their weights a little, which is the hardest kind to spot.</p>
+    <p>One hundred clients were each given a share of the same small task and trained the same tiny network: five inputs, two hidden layers of eight units, one output — 129 whole numbers, each between −127 and 127. Eighty clients trained honestly. Twenty were Byzantine: some flipped the sign of their update, some added noise, some trained honestly on an inverted copy of their design, some shifted their weights a little, which is the hardest kind to spot.</p>
     <p>Every client's 129 weights are published in the contract, and the contract's constructor refuses any other weights: their SHA-256 is written into its code. The training itself happened before deployment, in Python, from a fixed seed; the repository holds the script, the pinned environment and the hashes, so the file can be reproduced.</p>
     <p>Each token holds one client. The image is what that client's network draws: for every tile of a 46 × 46 square the network is asked what belongs there, the answer is sorted into one of ten bands, and the bands become colours. A tile whose band differs from its neighbour above or to the left is drawn in ink, which is what outlines the shapes. One quarter is drawn and mirrored three times, so the mosaic is symmetric; a faint pattern of lighter and darker tiles is laid over the whole image, and is not mirrored.</p>
   </section>
@@ -146,9 +146,9 @@ footer { margin:3rem 0 2.5rem; padding-top:1.2rem; border-top:1px solid var(--li
       <li>For each of the 129 positions, take the <b>lower median</b> of that position across all revealed tokens. That is the robust centre.</li>
       <li>For each token, add up the absolute differences from that centre: one distance per token.</li>
       <li>Take the <b>lower median</b> of those distances, and the lower median of the distances from it — the MAD. Any token whose distance is more than <b>median + 6 × MAD</b> is <b>rejected</b>.</li>
-      <li>The consensus is the truncated mean of the trusted tokens' weights, position by position.</li>
+      <li>The consensus is the mean of the trusted tokens' weights, position by position, rounded toward zero.</li>
     </ol>
-    <p>Below five revealed tokens nobody is rejected: there is not enough to take a median of. With all one hundred revealed and the weights as published, the rule rejects <b>13</b> tokens, every one of them poisoned. The other <b>7</b> poisoned clients stay trusted: their updates were small enough to sit inside the honest spread. No honest client is rejected. That is the point of the piece rather than a flaw in it — a robust rule buys safety by tolerating what it cannot distinguish.</p>
+    <p>Below five revealed tokens nobody is rejected: there is not enough to take a median of. With all one hundred revealed and the weights as published, the rule rejects <b>13</b> tokens, every one of them poisoned. The other <b>7</b> poisoned clients stay trusted: two sit inside the honest spread, and five are further out than any honest client but still under the rule's cautious cut-off. No honest client is rejected. That is the point of the piece rather than a flaw in it — a cautious rule avoids rejecting honest clients by letting some attackers through.</p>
     <p class="note">The rule's arithmetic is integer only, and the contract's result matches the Python reference exactly, for every token and every reveal order tested.</p>
   </section>
 
@@ -166,7 +166,7 @@ footer { margin:3rem 0 2.5rem; padding-top:1.2rem; border-top:1px solid var(--li
       <tr><th scope="col">Limit</th><th scope="col">What it means</th></tr>
       <tr><td>1. A block builder can choose clients</td><td>Whoever builds the block after an anchor block can try different contents until the hash suits them, and so choose the clients of the tokens anchored to the block before. For the block after deployment that is all 20 founder tokens. The weights and the roles are public, so such a builder knows which clients are loyal and which are traitors.</td></tr>
       <tr><td>2. A waiting token's client can be worked out</td><td>A waiting token's seed is public before it is revealed. One block after its anchor, anyone can compute its client off-chain, provided every token ahead of it is revealed or computable too. Someone who does can buy or sell “unrevealed” tokens knowing what they are. That computation holds unless a token ahead of it is re-anchored.</td></tr>
-      <tr><td>3. A missed day changes the client</td><td>If nobody at all calls <code class="mono">reveal</code> for about 27 hours, a holder can let a seed they dislike expire and get another. It leaves a trace: a <code class="mono">Reanchored</code> event. Re-anchoring one token changes the clients left for the tokens behind it, so some of those change too — about 1 in 40 per re-roll, in simulation. Anyone, including any holder, can call <code class="mono">reveal</code> in time to prevent all of it.</td></tr>
+      <tr><td>3. A missed day changes the client</td><td>If nobody at all calls <code class="mono">reveal</code> for about 27 hours, a holder can let a seed they dislike expire and get another. It leaves a trace: a <code class="mono">Reanchored</code> event. Re-anchoring one token changes the clients left for the tokens behind it, so some of those change too — in simulation, about 2 in every (number of clients left) of them: about 1 in 40 if it happens as public minting opens, 1 in 10 with 20 clients left. Anyone, including any holder, can call <code class="mono">reveal</code> in time to prevent all of it.</td></tr>
       <tr><td>4. The deployer could have re-rolled</td><td>The deployer can deploy more than once and keep the deployment whose founder tokens they prefer. Nothing on-chain links a discarded deployment to this one, so that cannot be checked from the chain.</td></tr>
       <tr><td>5. The verdict is not fixed</td><td>Until all 100 are revealed a token's verdict can change each time another is revealed. Nothing obliges anyone to mint the rest, and there is no end date, so a verdict can stay open for ever.</td></tr>
       <tr><td>6. The odds are public and move</td><td>The clients not yet assigned are public, and so is the verdict each will have once all 100 are revealed, because that depends only on the stored weights. So the odds of each mint are public and change during the mint, and someone who mints only when the odds suit them does better than someone who does not look. The last token's client is certain before it is minted, and the last few are nearly so. The owner receives the mint payments, so the owner can mint at no net cost beyond gas.</td></tr>
@@ -513,8 +513,8 @@ if (typeof module !== "undefined" && module.exports) module.exports = PORT;
 // Byzantine — the money path: what a mint's outcome is, and the record that survives a reload.
 //
 // Carried over from Federation's page, where this logic was audited in three stages by five
-// auditors and corrected (website/reports in that project; the rules are repeated in
-// SECURITY.md here). Byzantine's differences: the price is passed in as the page's constant
+// auditors and corrected (those reports belong to that project and are not published
+// here). Byzantine's differences: the price is passed in as the page's constant
 // instead of being fixed here, and the minted token ids run from FOUNDERS + 1 to MAX.
 //
 // The rules this file exists to keep:

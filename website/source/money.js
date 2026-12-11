@@ -1,8 +1,8 @@
 // Byzantine — the money path: what a mint's outcome is, and the record that survives a reload.
 //
 // Carried over from Federation's page, where this logic was audited in three stages by five
-// auditors and corrected (website/reports in that project; the rules are repeated in
-// SECURITY.md here). Byzantine's differences: the price is passed in as the page's constant
+// auditors and corrected (those reports belong to that project and are not published
+// here). Byzantine's differences: the price is passed in as the page's constant
 // instead of being fixed here, and the minted token ids run from FOUNDERS + 1 to MAX.
 //
 // The rules this file exists to keep:

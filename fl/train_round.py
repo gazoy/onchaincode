@@ -7,7 +7,7 @@ only; the contract never stores or reads them.
 
 100 clients learn one shared mosaic design. Each loyal client only sees its own
 local variant of the design (non-IID data). 20 clients are Byzantine and submit
-poisoned weights. Training is ordinary float SGD; the final submissions are
+poisoned weights. Training is float Adam; the final submissions are
 rounded to int8 and from then on only fl/reference.py's integer maths applies.
 
 REPRODUCIBILITY. The training is floating-point, and its result depends on the
