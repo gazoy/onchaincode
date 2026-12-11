@@ -1,0 +1,1837 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4/JQ/TbZ9h3il0tjPQ/QJuaoMqJ2kuAUP1grcwJ051g='; style-src 'sha256-Go2NNHtkeunLfxlhqksCqanmaIN3nStsTAwXH25fJaY='; img-src data:; connect-src https://eth.blockrazor.xyz https://eth.rpc.blxrbdn.com https://ethereum-rpc.publicnode.com https://rpc.mevblocker.io; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Byzantine — 100 mosaics drawn on-chain by a Byzantine-robust rule</title>
+<meta name="description" content="One hundred mosaics, each drawn on Ethereum from the weights one client submitted in a federated-learning round. Twenty clients were poisoned. The contract decides which tokens to trust.">
+<!-- Nine tiles of the collection's own palette on its trusted ground, one of them tarnished.
+     Inline as a data: URI, not a file: the policy allows img-src data: and nothing else, so a
+     favicon.ico beside the page would be refused by the browser -- and the origin holds one
+     file by design. No second request either. -->
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' fill='%23120e0b'/><rect x='1' y='1' width='4' height='4' fill='%23d9aa2b'/><rect x='6' y='1' width='4' height='4' fill='%231c3f95'/><rect x='11' y='1' width='4' height='4' fill='%23d9aa2b'/><rect x='1' y='6' width='4' height='4' fill='%23efe5cc'/><rect x='6' y='6' width='4' height='4' fill='%23d9aa2b'/><rect x='11' y='6' width='4' height='4' fill='%238f1d21'/><rect x='1' y='11' width='4' height='4' fill='%23d9aa2b'/><rect x='6' y='11' width='4' height='4' fill='%239a917f'/><rect x='11' y='11' width='4' height='4' fill='%2317694f'/></svg>">
+<style>
+:root { color-scheme: light dark; --bg:#f5f1e8; --fg:#1d1815; --dim:#5d564c; --line:#d8d0c0; --card:#fbf8f2; --gold:#866414; --warn:#7a4a12; --bad:#8f1d21; --ok:#17694f; --focus:#1d4ed8; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#120e0b; --fg:#ece4d4; --dim:#a79e8d; --line:#2e2822; --card:#181410; --gold:#d9aa2b; --warn:#d9a44a; --bad:#d98a74; --ok:#6fbf9b; --focus:#8ab4ff; } }
+:root[data-theme="dark"] { --bg:#120e0b; --fg:#ece4d4; --dim:#a79e8d; --line:#2e2822; --card:#181410; --gold:#d9aa2b; --warn:#d9a44a; --bad:#d98a74; --ok:#6fbf9b; --focus:#8ab4ff; }
+* { box-sizing:border-box; }
+html { -webkit-text-size-adjust:100%; }
+body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.6 Georgia,"Times New Roman",serif; }
+main, header, footer { max-width:60rem; margin:0 auto; padding:0 1.1rem; }
+header { padding-top:2.4rem; }
+h1 { font-size:2.1rem; line-height:1.15; margin:0 0 .4rem; letter-spacing:.01em; }
+h2 { font-size:1.35rem; margin:2.4rem 0 .6rem; }
+h3 { font-size:1.05rem; margin:1.4rem 0 .3rem; }
+p { margin:.6rem 0; }
+a { color:var(--gold); }
+.dead { margin:0; padding:.8rem 1.1rem; background:var(--bad); color:#fff; font-weight:bold; }
+.skip { position:absolute; left:-9999px; }
+.skip:focus { position:static; display:inline-block; margin:.6rem 1.1rem 0; }
+.lede { font-size:1.12rem; color:var(--fg); }
+.dim { color:var(--dim); }
+.mono { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:.86em; overflow-wrap:anywhere; }
+.row { display:flex; flex-wrap:wrap; gap:.6rem; align-items:center; }
+.row.spread { justify-content:space-between; }
+.flat { margin-top:0; margin-bottom:0; }
+.bar { display:flex; flex-wrap:wrap; gap:1.4rem; margin:1.2rem 0; padding:.9rem 1.1rem; background:var(--card); border:1px solid var(--line); border-radius:.5rem; }
+.bar div { min-width:7.5rem; }
+.bar b { display:block; font-size:1.3rem; font-weight:normal; }
+.bar span { color:var(--dim); font-size:.84rem; text-transform:uppercase; letter-spacing:.08em; }
+button { font:inherit; font-size:.95rem; padding:.55rem 1rem; border-radius:.4rem; border:1px solid var(--fg); background:var(--fg); color:var(--bg); cursor:pointer; }
+button.ghost { background:transparent; color:var(--fg); }
+button:disabled { opacity:.45; cursor:default; }
+button:focus-visible, a:focus-visible, .cell:focus-visible { outline:3px solid var(--focus); outline-offset:2px; }
+.panel { margin:1.4rem 0; padding:1.1rem; background:var(--card); border:1px solid var(--line); border-radius:.5rem; }
+.status { margin:.8rem 0 0; padding:.7rem .9rem; border-left:4px solid var(--line); background:var(--bg); border-radius:.2rem; }
+.status:empty { display:none; }
+.status.warn { border-left-color:var(--warn); }
+.status.bad { border-left-color:var(--bad); }
+.status.ok { border-left-color:var(--ok); }
+.status p { margin:.3rem 0; }
+.status .hash { font-size:.8em; }
+.grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(7.2rem,1fr)); gap:.5rem; margin:1rem 0; padding:0; list-style:none; }
+.cell { position:relative; aspect-ratio:1; padding:0; border:1px solid var(--line); border-radius:.3rem; background:var(--card); color:var(--dim); overflow:hidden; display:block; }
+.cell img { display:block; width:100%; height:100%; }
+.cell .n { position:absolute; left:.25rem; bottom:.15rem; font-size:.72rem; color:var(--dim); background:var(--card); padding:0 .25rem; border-radius:.2rem; }
+.cell .tag { display:block; padding:1.6rem .3rem 0; font-size:.72rem; line-height:1.3; text-align:center; }
+.cell.unminted { opacity:.6; }
+.cell.rejected { border-color:var(--bad); }
+figure { margin:1.2rem 0; }
+figure img { width:100%; max-width:26rem; display:block; border:1px solid var(--line); border-radius:.3rem; }
+figcaption { color:var(--dim); font-size:.9rem; margin-top:.4rem; }
+dialog { max-width:30rem; width:calc(100% - 2rem); border:1px solid var(--line); border-radius:.5rem; background:var(--card); color:var(--fg); padding:1.1rem; }
+dialog::backdrop { background:rgba(0,0,0,.55); }
+dialog h3 { margin-top:0; }
+dialog .frame { min-height:8rem; display:flex; align-items:center; justify-content:center; }
+dialog .frame img { width:100%; border:1px solid var(--line); border-radius:.3rem; }
+dl.kv { display:grid; grid-template-columns:auto 1fr; gap:.2rem .7rem; margin:.8rem 0; font-size:.92rem; }
+dl.kv dt { color:var(--dim); }
+dl.kv dd { margin:0; overflow-wrap:anywhere; }
+table { border-collapse:collapse; width:100%; font-size:.93rem; margin:.8rem 0; }
+th, td { text-align:left; padding:.4rem .5rem; border-bottom:1px solid var(--line); vertical-align:top; }
+ol.steps li { margin:.4rem 0; }
+.sr { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0; }
+footer { margin:3rem 0 2.5rem; padding-top:1.2rem; border-top:1px solid var(--line); color:var(--dim); font-size:.92rem; }
+.note { color:var(--dim); font-size:.9rem; }
+</style>
+</head>
+<body>
+<a class="skip" href="#h-mint">Skip to minting and the hundred tokens</a>
+<p id="dead" class="dead">This page’s script has not run, so nothing here has been read from the chain. Do not mint from this page: reload it, and if this message stays, do not use it.</p>
+<header>
+  <div class="row spread">
+    <p class="dim mono flat">A fully on-chain artwork</p>
+    <button type="button" id="b-theme" class="ghost">Dark mode</button>
+  </div>
+  <h1>Byzantine</h1>
+  <p class="lede">One hundred mosaics, each drawn by a small neural network that lives in an Ethereum contract. The networks are not alike: each token holds the weights one client submitted in a single round of federated learning, and twenty of those hundred clients submitted poisoned weights. The contract is never told which. Its own robust aggregation rule decides, on-chain, which tokens to trust — and a token the rule rejects is drawn tarnished, with tiles missing.</p>
+  <p id="s-config" class="status"></p>
+</header>
+
+<main>
+  <div class="bar" id="facts">
+    <div><span>Minted</span><b id="f-minted">—</b></div>
+    <div><span>Revealed</span><b id="f-revealed">—</b></div>
+    <div><span>Price</span><b id="f-price">—</b></div>
+    <div><span>Left</span><b id="f-left">—</b></div>
+    <div><span>Rejected now</span><b id="f-rejected">—</b></div>
+  </div>
+  <p id="s-stale" class="status"></p>
+
+  <section class="panel" aria-labelledby="h-mint">
+    <h2 id="h-mint" class="flat">Mint</h2>
+    <div class="row">
+      <button type="button" id="b-connect">Connect wallet</button>
+      <button type="button" id="b-mint" aria-describedby="s-why" disabled>Mint</button>
+      <button type="button" id="b-reveal" class="ghost" disabled>Reveal waiting tokens</button>
+    </div>
+    <p class="note" id="who"></p>
+    <p class="note" id="s-why"></p>
+    <div id="s-mint" class="status"></div>
+    <div id="s-reveal" class="status"></div>
+    <ol class="steps">
+      <li>A new token has no client and no image yet. Which of the hundred clients it holds is fixed by the hash of a block mined after the mint, from the clients not yet taken, so nobody chooses it. It is not hidden, though: the odds are public and move during the mint, and the last tokens' clients can be worked out before they are minted. <a href="#h-fair">Fairness, and its limits</a> says how.</li>
+      <li>After a block or two, press <b>Reveal</b>. Anyone may reveal, for any token, and it costs only gas. Do it within a day: a token that nobody reveals for about 27 hours is given a new block and a different client.</li>
+      <li>The rule runs over the tokens revealed so far, so a token's verdict — and its image — can change each time another token is revealed. No verdict is final until all 100 are revealed, and nothing obliges anyone to mint the rest: the tokens stay mintable with no end date, so a verdict can stay open for ever.</li>
+    </ol>
+    <p class="note">The price and the founder's twenty tokens were fixed when the contract was deployed and cannot be changed. The owner can withdraw what the mints pay and hand ownership to someone else, and nothing else. The owner can also mint, like anyone else, and gets that payment back.</p>
+  </section>
+
+  <h2 id="h-tokens">The hundred</h2>
+  <p id="s-load" class="note">Reading the contract…</p>
+  <ul class="grid" id="grid"></ul>
+  <p class="note">Every image on this page is drawn in your browser, by the contract's own rule, from the hundred clients' weights — and those weights are checked against the SHA-256 written into this page, so no node can change them without the page refusing to draw at all. What is read from the chain rather than hashed — how many tokens exist, which client each one holds, which ones the rule rejects — is asked of two different public nodes and compared, which defeats one node lying but not several agreeing. The contract draws the same image itself, and that is the check that proves it: open a token and press “Check against the chain”.</p>
+
+  <section aria-labelledby="h-consensus">
+    <h2 id="h-consensus">What the trusted tokens agree on</h2>
+    <figure>
+      <div id="consensus" class="frame"><p class="note">Drawing the consensus from the contract's weights…</p></div>
+      <figcaption id="consensus-cap">The mosaic drawn from the rule's consensus: the average of the weights of every token the rule currently trusts. It changes as tokens are revealed, and is final once all 100 are — which nobody is obliged to complete.</figcaption>
+    </figure>
+  </section>
+
+  <section aria-labelledby="h-what">
+    <h2 id="h-what">What happened in the round</h2>
+    <p>One hundred clients were each given a share of the same small task and trained the same tiny network: five inputs, two hidden layers of eight units, one output — 129 whole numbers, each between −128 and 127. Eighty clients trained honestly. Twenty were Byzantine: some flipped the sign of their update, some added noise, some trained on scrambled labels, some shifted their weights a little, which is the hardest kind to spot.</p>
+    <p>Every client's 129 weights are published in the contract, and the contract's constructor refuses any other weights: their SHA-256 is written into its code. The training itself happened before deployment, in Python, from a fixed seed; the repository holds the script, the pinned environment and the hashes, so the file can be reproduced.</p>
+    <p>Each token holds one client. The image is what that client's network draws: for every tile of a 46 × 46 square the network is asked what belongs there, the answer is sorted into one of ten bands, and the bands become colours. A tile whose band differs from its neighbour above or to the left is drawn in ink, which is what outlines the shapes. One quarter is drawn and mirrored three times, so the mosaic is symmetric; a faint pattern of lighter and darker tiles is laid over the whole image, and is not mirrored.</p>
+  </section>
+
+  <section aria-labelledby="h-rule">
+    <h2 id="h-rule">The rule</h2>
+    <p>The contract does not know who was poisoned. When it is asked anything about the collection it runs this rule over the tokens revealed so far, in Solidity, on whatever weights those tokens hold:</p>
+    <ol class="steps">
+      <li>For each of the 129 positions, take the <b>lower median</b> of that position across all revealed tokens. That is the robust centre.</li>
+      <li>For each token, add up the absolute differences from that centre: one distance per token.</li>
+      <li>Take the <b>lower median</b> of those distances, and the lower median of the distances from it — the MAD. Any token whose distance is more than <b>median + 6 × MAD</b> is <b>rejected</b>.</li>
+      <li>The consensus is the truncated mean of the trusted tokens' weights, position by position.</li>
+    </ol>
+    <p>Below five revealed tokens nobody is rejected: there is not enough to take a median of. With all one hundred revealed and the weights as published, the rule rejects <b>13</b> tokens, every one of them poisoned. The other <b>7</b> poisoned clients stay trusted: their updates were small enough to sit inside the honest spread. No honest client is rejected. That is the point of the piece rather than a flaw in it — a robust rule buys safety by tolerating what it cannot distinguish.</p>
+    <p class="note">The rule's arithmetic is integer only, and the contract's result matches the Python reference exactly, for every token and every reveal order tested.</p>
+  </section>
+
+  <section aria-labelledby="h-look">
+    <h2 id="h-look">Trusted and rejected</h2>
+    <p>A trusted token is drawn in full colour: gold, lapis, ivory, crimson, emerald, ink. A rejected token is drawn in a tarnished version of the same palette, on a darker ground, and loses tiles: up to eight ragged round patches and sixteen single tiles, placed by the SHA-256 hashes of the token's own seed. Which tiles are lost never changes, and no rejected token loses more than 40.7% of its tiles — the patches stop once 135 tiles have gone.</p>
+    <p>Because the rule runs over the revealed tokens only, a token can move between the two looks while the collection is being minted. In simulations of a whole mint about twenty such changes happen, falling on about three tokens; one token can change ten times or more. Each change is announced on-chain in the way marketplaces listen for, and the metadata carries two traits: <b>Client</b>, the client the token holds, which never changes, and <b>Verdict</b>, which is <b>Trusted</b> or <b>Rejected</b> and is <b>not final</b> until all 100 tokens are revealed. Nothing obliges anyone to mint the rest, and there is no end date, so a verdict can stay open indefinitely.</p>
+  </section>
+
+  <section aria-labelledby="h-fair">
+    <h2 id="h-fair">Fairness, and its limits</h2>
+    <p>Which client a token holds is drawn from the hash of a block mined after the mint, from the clients not yet taken. Nobody can choose it. But that is not the same as nobody having an advantage. The contract's own header states six limits plainly; all six are here, in its order, followed by two that are about how the work was made rather than about the contract.</p>
+    <table>
+      <caption>The six limits in the contract's header, and two more</caption>
+      <tr><th scope="col">Limit</th><th scope="col">What it means</th></tr>
+      <tr><td>1. A block builder can choose clients</td><td>Whoever builds the block after an anchor block can try different contents until the hash suits them, and so choose the clients of the tokens anchored to the block before. For the block after deployment that is all 20 founder tokens. The weights and the roles are public, so such a builder knows which clients are loyal and which are traitors.</td></tr>
+      <tr><td>2. A waiting token's client can be worked out</td><td>A waiting token's seed is public before it is revealed. One block after its anchor, anyone can compute its client off-chain, provided every token ahead of it is revealed or computable too. Someone who does can buy or sell “unrevealed” tokens knowing what they are. That computation holds unless a token ahead of it is re-anchored.</td></tr>
+      <tr><td>3. A missed day changes the client</td><td>If nobody at all calls <code class="mono">reveal</code> for about 27 hours, a holder can let a seed they dislike expire and get another. It leaves a trace: a <code class="mono">Reanchored</code> event. Re-anchoring one token changes the clients left for the tokens behind it, so some of those change too — about 1 in 40 per re-roll, in simulation. Anyone, including any holder, can call <code class="mono">reveal</code> in time to prevent all of it.</td></tr>
+      <tr><td>4. The deployer could have re-rolled</td><td>The deployer can deploy more than once and keep the deployment whose founder tokens they prefer. Nothing on-chain links a discarded deployment to this one, so that cannot be checked from the chain.</td></tr>
+      <tr><td>5. The verdict is not fixed</td><td>Until all 100 are revealed a token's verdict can change each time another is revealed. Nothing obliges anyone to mint the rest, and there is no end date, so a verdict can stay open for ever.</td></tr>
+      <tr><td>6. The odds are public and move</td><td>The clients not yet assigned are public, and so is the verdict each will have once all 100 are revealed, because that depends only on the stored weights. So the odds of each mint are public and change during the mint, and someone who mints only when the odds suit them does better than someone who does not look. The last token's client is certain before it is minted, and the last few are nearly so. The owner receives the mint payments, so the owner can mint at no net cost beyond gas.</td></tr>
+      <tr><td>Anyone may reveal</td><td>A reveal is a public transaction. Someone who watches for a favourable block can time their own reveal, or reveal someone else's token. All it costs is gas.</td></tr>
+      <tr><td>Reproducibility was tested on one machine</td><td>The weights regenerate byte for byte from the published script on the environment named in the repository. This was tested on one type of machine only; no test on a second machine has been made, and none is planned.</td></tr>
+    </table>
+  </section>
+
+  <section aria-labelledby="h-chain">
+    <h2 id="h-chain">All of it on-chain</h2>
+    <p>There is no server, no image file and no off-chain store in this artwork. The weights, the activation tables, the rule, the colours and the drawing are all in the contract, and <code class="mono">tokenURI</code> returns the finished image inside the metadata. That read is the most expensive part of the piece: in the dearest state it costs about 11.9 million gas, which is free to call but more than some public endpoints will run. So this page draws the mosaics itself, from the same weights, by the same rule — and lets you check any one of them against the contract's own answer.</p>
+    <p class="note">The page keeps nothing but your light or dark choice and, while a mint is in progress, a note of that mint until its result is known. No cookies, no analytics, no accounts.</p>
+  </section>
+
+  <section aria-labelledby="h-where">
+    <h2 id="h-where">Where this sits</h2>
+    <p>Almost everything here has been done before, separately. The timeline is what we could
+    check against primary sources; the links go to them.</p>
+    <table>
+      <caption>What came before, and when</caption>
+      <tr><th scope="col">When</th><th scope="col">What</th></tr>
+      <tr><td>2018</td><td>The coordinate-wise median and the coordinate-wise trimmed mean &mdash; the family this contract's rule belongs to &mdash; are analysed as provably robust defences against Byzantine workers in distributed learning: <a href="https://proceedings.mlr.press/v80/yin18a.html" target="_blank" rel="noopener noreferrer">Yin, Chen, Ramchandran and Bartlett, ICML 2018</a>.</td></tr>
+      <tr><td>2019</td><td><a href="https://www.larvalabs.com/autoglyphs" target="_blank" rel="noopener noreferrer">Autoglyphs</a>: 512 works, which their makers call the first on-chain generative art on Ethereum.</td></tr>
+      <tr><td>August 2021</td><td>Fetch.ai launches <a href="https://medium.com/fetch-ai/fetch-ai-launches-new-nft-platform-for-ai-generated-art-9d16ab573b71" target="_blank" rel="noopener noreferrer">Colearn NFT Art</a>, also called <a href="https://medium.com/fetch-ai/walkthrough-on-fetch-ais-colearn-paint-f08134c21b06" target="_blank" rel="noopener noreferrer">CoLearn pAInt</a>: more than a hundred artists train one model together through a collective-learning framework and collectively own what it generates. Its announcement says the platform is controlled by smart contracts; it does not say where the learning ran.</td></tr>
+      <tr><td>2021</td><td>The earliest entry on the <a href="https://listofaimodelsthatarefullyonchain.com" target="_blank" rel="noopener noreferrer">list of fully on-chain AI models</a>: nahiko's three-neuron XOR network, its weights fixed in contract storage.</td></tr>
+      <tr><td>2023 to 2026</td><td>That list grows to thirteen models, among them Artificial After All (256 contracts, each with its own compressed network), a transformer that writes aphorisms, and &mdash; in 2026 &mdash; networks that are <i>trained</i> on-chain, one of them a perceptron that learns from settled questions on-chain.</td></tr>
+      <tr><td>2025</td><td>Akram and colleagues run Krum, the trimmed mean and the coordinate-wise median in smart contracts on Secret Network, on integer-quantised updates: <a href="https://doi.org/10.5220/0013188800003899" target="_blank" rel="noopener noreferrer">ICISSP 2025</a>. Their contracts run inside trusted hardware on encrypted inputs from clients the contract's owner approves, so the inputs and the per-client verdicts are not public, and the system was tested on the network's testnet.</td></tr>
+      <tr><td>Federation</td><td>By the same hand: one shared base model on-chain, with the contract drawing the average of every revealed token. <a href="https://www.federatedlearning.art" target="_blank" rel="noopener noreferrer">federatedlearning.art</a></td></tr>
+      <tr><td>Learned Flight</td><td>By the same hand: a learned flocking policy run in the EVM. <a href="https://www.learnedflight.com" target="_blank" rel="noopener noreferrer">learnedflight.com</a></td></tr>
+      <tr><td>Byzantine</td><td>The aggregation rule itself runs on-chain, over the tokens, and the verdict it reaches on a token is what that token looks like.</td></tr>
+    </table>
+    <h3>What seems to be new here</h3>
+    <p><b>Not the rule.</b> Filtering by a median and a median absolute deviation is ordinary
+    statistics, and the family this rule belongs to was analysed in 2018.
+    <b>Not a network on-chain.</b> Others have put neural networks inside Ethereum contracts
+    since 2021, some one network to a collection, some one to each token.
+    <b>Not training on-chain</b> — and this contract does not train at all: the hundred clients
+    trained off-chain in Python before deployment, and the contract only aggregates. By 2026
+    there are contracts that do train, one of them learning from settled questions on-chain.
+    <b>Not federated learning in an artwork.</b> Fetch.ai's platform did that in 2021.
+    <b>Not Byzantine-robust federated learning on a blockchain.</b> There is a research
+    literature on that, going back to about 2020. Most of it runs the robust rule off-chain and
+    uses the chain to record or pay; the few that run it in a contract do so inside trusted
+    hardware or on a permissioned chain, where the inputs and verdicts are not public.</p>
+    <p>What we have not found anywhere is the combination this contract makes, and none of that
+    literature is an artwork: the tokens <i>are</i> the hundred clients' updates, a
+    Byzantine-robust rule runs <i>on-chain</i> over the tokens that exist, and the verdict it
+    reaches on a token is that token's image &mdash; a verdict that can change as the rest are
+    minted. Here every input and every verdict is public on Ethereum mainnet, and any node can
+    recompute them with no special hardware. As far as we can tell this is the first artwork produced by Byzantine-robust
+    federated aggregation running on-chain. That is a
+    claim about what a search can find: a search cannot see an unindexed contract, so read it
+    as "we found none", not as "there are none". If you know of an earlier one, we would
+    rather hear it than not.</p>
+    <p>A technical paper on this collection and its two companions, Federation and Learned
+    Flight, is in preparation.</p>
+  </section>
+</main>
+
+<footer>
+  <p>Contract: <a id="a-contract" class="mono" href="#" target="_blank" rel="noopener noreferrer">—</a></p>
+  <p>To read Ethereum, this page sends requests from your browser to public nodes. They see your network address and which tokens you open. Your wallet address is not sent to them. If you mint or reveal, the page may ask them about that transaction's hash, which is publicly linked to your address.</p>
+  <p id="f-nodes" class="note"></p>
+  <p>The only places this page will ever send you are etherscan.io, machinequotient.com and the sources listed under “Where this sits”. It will never ask for a seed phrase or a private key. It is not investment advice.</p>
+  <p class="note">A <a href="https://machinequotient.com" target="_blank" rel="noopener noreferrer">Machine Quotient</a> project. Machine Quotient Ltd is registered in England and Wales, company number 17444151. Registered office: 71-75 Shelton Street, Covent Garden, London WC2H 9JQ.</p>
+</footer>
+
+<p id="live" class="sr" role="alert" aria-live="assertive"></p>
+
+<dialog id="dlg" aria-labelledby="d-title">
+  <h3 id="d-title">Token</h3>
+  <div class="frame" id="d-frame"></div>
+  <dl class="kv" aria-live="polite">
+    <dt>Client</dt><dd id="d-client">…</dd>
+    <dt>Verdict</dt><dd id="d-verdict">…</dd>
+    <dt>Owner</dt><dd id="d-owner" class="mono">…</dd>
+    <dt>Seed</dt><dd id="d-seed" class="mono">…</dd>
+  </dl>
+  <div id="d-check" class="status"></div>
+  <div class="row">
+    <button type="button" id="d-verify" class="ghost">Check against the chain</button>
+    <a id="d-link" href="#" target="_blank" rel="noopener noreferrer">Etherscan</a>
+    <button type="button" id="d-close">Close</button>
+  </div>
+</dialog>
+
+<dialog id="dlg-wallet" aria-labelledby="w-title">
+  <h3 id="w-title">Which wallet?</h3>
+  <p class="note">More than one wallet is offering itself to this page. Choose the one you want to use.</p>
+  <div class="row" id="w-list"></div>
+  <div class="row"><button type="button" id="w-cancel" class="ghost">Cancel</button></div>
+</dialog>
+
+<dialog id="dlg-forget" aria-labelledby="g-title">
+  <h3 id="g-title">Forget this mint?</h3>
+  <p>Only forget it if your wallet or Etherscan shows the transaction failed, was cancelled or was never sent. If it is still pending, cancel it in your wallet first.</p>
+  <div class="row">
+    <button type="button" id="g-no" class="ghost">Keep waiting</button>
+    <button type="button" id="g-yes">Yes, forget it</button>
+  </div>
+</dialog>
+
+<script>
+// Byzantine — the contract's network and drawing, in JavaScript.
+//
+// This is a port of fl/reference.py and fl/render_reference.py, which are the specification
+// the contract matches byte for byte. The page draws every mosaic with this code from the
+// published weights, instead of reading each image from the chain: reading one image costs up
+// to 11.91 million gas, and a public endpoint may refuse it. The weights themselves cannot be
+// faked: they are the code of the weight store, and their SHA-256 is fixed in the contract.
+//
+// Integer arithmetic only, as in the reference. Every division here has operands far below
+// 2^53 and a divisor that is never zero, so truncating a double division is exact.
+// Tested against the contract's own output for all 100 clients, both looks, in
+// website/test/t_port.js. The page's inline copy must be these exact bytes
+// (website/test/t_inline.js).
+var PORT = (function () {
+  "use strict";
+
+  // ---- fl/reference.py ----
+  var T = 46, NB = 10, IN = 5, H = 8, P = 129, S1 = 7, S2 = 7, S3 = 5;
+  var TANH = [], SIN = [];
+  for (var k = 0; k < 256; k++) {
+    TANH.push(Math.round(127 * Math.tanh((k - 128) / 32)));
+    SIN.push(Math.round(127 * Math.sin((k - 128) / 32)));
+  }
+
+  function tdiv(a, b) { return Math.trunc(a / b); }          // truncates toward zero, as EVM SDIV
+  function clip8(v) { return v < -128 ? -128 : v > 127 ? 127 : v; }
+  function isqrt(n) {                                        // exact floor square root
+    if (n < 2) return n;
+    var r = Math.floor(Math.sqrt(n));
+    while (r * r > n) r--;
+    while ((r + 1) * (r + 1) <= n) r++;
+    return r;
+  }
+  function coord(i) { return tdiv((2 * i + 1 - T) * 127, T); }
+  function features(i, j) {
+    var x = coord(j), y = coord(i), r2 = x * x + y * y;
+    var r = isqrt(Math.floor(r2 / 2));
+    var num = x * x * x * x - 6 * x * x * y * y + y * y * y * y;   // r^4 * cos(4*theta)
+    return [Math.abs(x), Math.abs(y), r, tdiv(num * r, r2 * r2), 127];
+  }
+  // One tile: 129 int8 weights and five features to one int8 output.
+  function forward(w, f) {
+    var h1 = [], h2 = [], i, j, s;
+    for (j = 0; j < H; j++) {
+      s = 0;
+      for (i = 0; i < IN; i++) s += w[i * H + j] * f[i];
+      h1.push(TANH[clip8((s + w[IN * H + j] * 127) >> S1) + 128]);
+    }
+    for (j = 0; j < H; j++) {
+      s = 0;
+      for (i = 0; i < H; i++) s += w[IN * H + H + i * H + j] * h1[i];
+      h2.push(SIN[clip8((s + w[IN * H + H + H * H + j] * 127) >> S2) + 128]);
+    }
+    s = 0;
+    for (i = 0; i < H; i++) s += w[IN * H + H + H * H + H + i] * h2[i];
+    return clip8((s + w[P - 1] * 127) >> S3);
+  }
+  // The top-left quarter of the mosaic: 23 x 23 band indices, 0..9, row-major.
+  function bandsQuadrant(w) {
+    var out = [], i, j;
+    for (i = 0; i < T / 2; i++) {
+      for (j = 0; j < T / 2; j++) out.push(((forward(w, features(i, j)) + 128) * NB) >> 8);
+    }
+    return out;
+  }
+  // The truncated mean of the given weight sets, position by position: what the rule calls
+  // the consensus once the rejected tokens are left out (fl/reference.py, `aggregate`).
+  function consensus(sets) {
+    var out = [], c, i, sum;
+    if (!sets.length) return null;
+    for (c = 0; c < P; c++) {
+      sum = 0;
+      for (i = 0; i < sets.length; i++) sum += sets[i][c];
+      out.push(tdiv(sum, sets.length));
+    }
+    return out;
+  }
+  // The weight store's code: one zero byte, then 100 clients of 129 int8 weights.
+  function unpackStore(hex) {
+    if (typeof hex !== "string" || !/^0x00([0-9a-f]{2})+$/i.test(hex) || hex.length !== 2 + 2 + 2 * 100 * P) return null;
+    var all = [], c, i, v;
+    for (c = 0; c < 100; c++) {
+      var w = [];
+      for (i = 0; i < P; i++) {
+        v = parseInt(hex.substr(4 + (c * P + i) * 2, 2), 16);
+        w.push(v > 127 ? v - 256 : v);
+      }
+      all.push(w);
+    }
+    return all;
+  }
+
+  // ---- fl/render_reference.py ----
+  var Q = 26, BORDER = 3, FIELD = 23, LOSS_LIMIT = 135;
+  var GOLD = 0, LAPIS = 1, IVORY = 2, CRIMSON = 3, EMERALD = 4, INK = 5;
+  var BAND_COLOUR = [GOLD, LAPIS, IVORY, GOLD, CRIMSON, GOLD, EMERALD, IVORY, LAPIS, GOLD];
+  var TRUSTED = ["#d9aa2b", "#1c3f95", "#efe5cc", "#8f1d21", "#17694f", "#1d1815"];
+  var REJECTED = ["#9a917f", "#4a5676", "#b8b1a2", "#70504c", "#4b6459", "#514a40"];
+  var GROUND_TRUSTED = "#120e0b", GROUND_REJECTED = "#0d0b09";
+  var HEAD = '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="-27 -27 54 54" width="1080" height="1080">' +
+    '<defs>' +
+    '<pattern id="s" width="7" height="5" patternUnits="userSpaceOnUse">' +
+    '<path stroke="#fff" stroke-opacity=".13" stroke-width=".9" stroke-dasharray=".9 .1" d="M.05 .5h1M3.05 1.5h1M5.05 3.5h2M2.05 4.5h1"/>' +
+    '<path stroke="#000" stroke-opacity=".16" stroke-width=".9" stroke-dasharray=".9 .1" d="M2.05 .5h1M6.05 1.5h1M.05 2.5h2M4.05 3.5h1"/>' +
+    '</pattern>' +
+    '<pattern id="t" width="4" height="9" patternUnits="userSpaceOnUse">' +
+    '<path stroke="#fff" stroke-opacity=".09" stroke-width=".9" stroke-dasharray=".9 .1" d="M1.05 1.5h1M3.05 4.5h1M.05 6.5h1M2.05 8.5h1"/>' +
+    '<path stroke="#000" stroke-opacity=".11" stroke-width=".9" stroke-dasharray=".9 .1" d="M3.05 .5h1M.05 3.5h1M2.05 5.5h1M1.05 7.5h1"/>' +
+    '</pattern>' +
+    '</defs>';
+  var DASH = ".9 .1 .86 .14 .93 .07 .88 .12 .92 .08 .85 .15 .91 .09 .87 .13";
+  var QUARTER_OPEN = '<g id="q" transform="translate(-25.95 -25.5)" fill="none" stroke-width=".9" stroke-dasharray="' + DASH + '">';
+  var PATCH_OPEN = '<path stroke="' + GROUND_REJECTED + '" stroke-width="1.1" stroke-dasharray="26 0" d="';
+  var TAIL = '</g>' +
+    '<use href="#q" xlink:href="#q" transform="scale(-1 1)"/>' +
+    '<use href="#q" xlink:href="#q" transform="scale(1 -1)"/>' +
+    '<use href="#q" xlink:href="#q" transform="scale(-1 -1)"/>' +
+    '<rect x="-26" y="-26" width="52" height="52" fill="url(#s)"/>' +
+    '<rect x="-26" y="-26" width="52" height="52" fill="url(#t)"/>' +
+    '</svg>';
+
+  function ground(colour) { return '<rect x="-27" y="-27" width="54" height="54" fill="' + colour + '"/>'; }
+  function borderColour(r, c) {
+    var ring = r < c ? r : c;
+    if (ring === 0) return (r + c) % 2 ? CRIMSON : GOLD;
+    if (ring === 1) return GOLD;
+    return (r + c) % 2 ? LAPIS : GOLD;
+  }
+  function runsOf(row, r, c0, d) {                           // appends each run to d[colour]
+    var start = 0;
+    for (var k = 1; k <= row.length; k++) {
+      if (k === row.length || row[k] !== row[start]) {
+        d[row[start]] += "M" + (c0 + start) + " " + r + "h" + (k - start);
+        start = k;
+      }
+    }
+  }
+  function borderPaths() {
+    var d = ["", "", "", "", "", ""], r, c, cells;
+    for (r = 0; r < Q; r++) {
+      cells = [];
+      for (c = 0; c < (r < BORDER ? Q : BORDER); c++) cells.push(borderColour(r, c));
+      runsOf(cells, r, 0, d);
+    }
+    return d;
+  }
+  function fieldPaths(bands) {
+    var d = ["", "", "", "", "", ""], i, j, row, b, edge;
+    for (i = 0; i < FIELD; i++) {
+      row = [];
+      for (j = 0; j < FIELD; j++) {
+        b = bands[i * FIELD + j];
+        edge = (j > 0 && b !== bands[i * FIELD + j - 1]) || (i > 0 && b !== bands[(i - 1) * FIELD + j]);
+        row.push(edge ? INK : BAND_COLOUR[b]);
+      }
+      runsOf(row, BORDER + i, BORDER, d);
+    }
+    return d;
+  }
+  // The tiles a rejected token has lost. `seed` is its 32 bytes; `digests` holds
+  // SHA-256(seed, k) for k = 0..7 and SHA-256(seed, 255) last, each as 32 numbers.
+  function patchPath(seed, digests) {
+    var d = "", lost = 0, k, h, cx, cy, rad, t, r, dy, half, c0, c1;
+    for (k = 0; k < 5 + seed[31] % 4; k++) {
+      if (lost >= LOSS_LIMIT) break;
+      h = digests[k];
+      cx = h[0] % Q;
+      cy = h[1] % Q;
+      rad = 2 + h[2] % 4;
+      for (t = 0; t < 2 * rad + 1; t++) {
+        r = cy - rad + t;
+        if (r < 0 || r >= Q) continue;
+        dy = t - rad;
+        half = isqrt(rad * rad - dy * dy);
+        c0 = Math.max(0, cx - (half + (h[3 + t] & 3) - 1));
+        c1 = Math.min(Q - 1, cx + (half + ((h[3 + t] >> 2) & 3) - 1));
+        if (c1 >= c0) { d += "M" + c0 + " " + r + "h" + (c1 - c0 + 1); lost += c1 - c0 + 1; }
+      }
+    }
+    var g = digests[8];
+    for (var i = 0; i < 16; i++) d += "M" + (g[2 * i] % Q) + " " + (g[2 * i + 1] % Q) + "h1";
+    return d;
+  }
+  // A revealed token's image, byte for byte as the contract returns it.
+  function svg(bands, trusted, seed, digests) {
+    var palette = trusted ? TRUSTED : REJECTED, border = borderPaths(), field = fieldPaths(bands);
+    var s = HEAD + ground(trusted ? GROUND_TRUSTED : GROUND_REJECTED) + QUARTER_OPEN;
+    for (var c = 0; c < 6; c++) s += '<path stroke="' + palette[c] + '" d="' + border[c] + field[c] + '"/>';
+    if (!trusted) s += PATCH_OPEN + patchPath(seed, digests) + '"/>';
+    return s + TAIL;
+  }
+  var PLACEHOLDER = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-27 -27 54 54" width="1080" height="1080">' +
+    ground(GROUND_TRUSTED) +
+    '<path stroke="' + TRUSTED[GOLD] + '" stroke-width=".9" d="M-.95 -.5h.9M.05 -.5h.9M-.95 .5h.9M.05 .5h.9"/>' +
+    '</svg>';
+  var DESCRIPTION = "One of 100 mosaics drawn on-chain, each from the weights one client submitted in a " +
+    "federated-learning round. 20 of the 100 clients submitted poisoned weights. The contract " +
+    "is not told which: its robust aggregation rule decides which tokens to trust.";
+
+  // The exact string tokenURI returns. `b64` encodes an ASCII string.
+  function tokenUri(id, revealed, image, client, trusted, b64) {
+    var traits = revealed ? '{"trait_type":"Client","value":"' + client + '"},{"trait_type":"Verdict","value":"' + (trusted ? "Trusted" : "Rejected") + '"}' : "";
+    var json = '{"name":"Byzantine #' + id + (revealed ? "" : " (unrevealed)") + '","description":"' + DESCRIPTION +
+      '","image":"data:image/svg+xml;base64,' + b64(image) + '","attributes":[' + traits + "]}";
+    return "data:application/json;base64," + b64(json);
+  }
+
+  // The seeds and digests a rejected token's drawing needs, as byte arrays to hash.
+  function digestInputs(seed) {
+    var out = [], k, i, a;
+    for (k = 0; k < 9; k++) {
+      a = new Uint8Array(33);
+      for (i = 0; i < 32; i++) a[i] = seed[i];
+      a[32] = k < 8 ? k : 255;
+      out.push(a);
+    }
+    return out;
+  }
+
+  // A self-test with figures from the published collection, so a browser that computes
+  // differently shows no art at all rather than wrong art.
+  // Client 0 of the published weights, the quarter it draws, and the length of its trusted
+  // image. A browser that computes anything else must show no art rather than wrong art.
+  var SELF = {
+    w: "f5411edc172ba202f7f208d8172999f0ce0919c001329510a114dae4a92ff44aff07dd3007dc270a1c02d323f7e6131905f80909260a0d18ed09f509fe050a07fe1af503131231e1f8bb2dfec2f0cf04f82411ef161105e52722070209f413f3ded222cc1cf11ad8fbe8fe02e5edd9083520ca080fff030cfd0808f9fdfbfefe00",
+    bands: "2221110000122334556667721111000001122345566666111100000001223445666661110000000112234455666611000000001123344556565100000000112233444555550000000011223333444444400000001122233333333333000000112223333333332221000011222333333222222111011122233333222211111211122233333222222111112222233333322222211111132233333333222221111111333333333322222211111124444444333222222112223355444443322221112223445555554433221111223345666665544332111112335677766665543321111123467888666655432211111245788886666554322111113467888876665443211111235678889",
+    svgLen: 3842, flatBand: 5
+  };
+
+  return {
+    T: T, Q: Q, FIELD: FIELD, P: P, LOSS_LIMIT: LOSS_LIMIT, TANH: TANH, SIN: SIN, SELF: SELF,
+    GROUND_TRUSTED: GROUND_TRUSTED, GROUND_REJECTED: GROUND_REJECTED, PLACEHOLDER: PLACEHOLDER,
+    tdiv: tdiv, isqrt: isqrt, coord: coord, features: features, forward: forward,
+    bandsQuadrant: bandsQuadrant, unpackStore: unpackStore, consensus: consensus,
+    borderPaths: borderPaths, fieldPaths: fieldPaths, patchPath: patchPath,
+    svg: svg, tokenUri: tokenUri, digestInputs: digestInputs
+  };
+})();
+if (typeof module !== "undefined" && module.exports) module.exports = PORT;
+
+// Byzantine — the money path: what a mint's outcome is, and the record that survives a reload.
+//
+// Carried over from Federation's page, where this logic was audited in three stages by five
+// auditors and corrected (website/reports in that project; the rules are repeated in
+// SECURITY.md here). Byzantine's differences: the price is passed in as the page's constant
+// instead of being fixed here, and the minted token ids run from FOUNDERS + 1 to MAX.
+//
+// The rules this file exists to keep:
+//  - A tab that has asked the wallet for a mint keeps that mint's record in memory and stays
+//    locked until the mint is confirmed, has failed, or is forgotten IN THAT TAB. Nothing
+//    another page writes to, or removes from, storage can replace or clear it.
+//  - Every other tab takes its lock from storage, and only one tab of the browser at a time
+//    may be between its Mint click and its wallet's answer (the lock in env.lock).
+//  - The record is written BEFORE the wallet is asked, and the store is read before it is
+//    written, so a mint already on record is never written over. If the store cannot be read
+//    or written, the wallet is NOT asked: without a record there is no protection to give.
+//  - Only the wallet's code 4001 ever means "nothing was sent".
+//  - ONLY THIS DOCUMENT'S OWN WALLET, on mainnet before and after the read, may retire a
+//    record. Which record this document asked the wallet for, only its own memory can attest:
+//    env.mine, in sessionStorage, keeps the record's fields across a reload of the same tab, but
+//    sessionStorage is scoped to the TAB and not to the document, so a page of the origin that
+//    the tab navigates to can read AND write it, and the record's id is in plain text in
+//    localStorage besides. So after a reload env.mine may retire a record on one verdict only --
+//    the wallet confirming a MINT to this very account, which is the good news the visitor came
+//    back for. A failure is never retired on its word: "the payment was not taken" is the
+//    sentence a planted record exists to produce, and it costs one press to clear instead.
+//    Two public nodes agreeing, or an honest wallet answering about a hash this tab did not
+//    receive, are REPORTED as what they are and retire nothing. Both the watch loop and the
+//    Forget button are bound by this.
+//  - A hash is never adopted from storage into a record already in memory. It enters a record
+//    only as this tab's own wallet returned it.
+//  - A record is retired by a tombstone under the same key, never by a disappearance: a key
+//    that has simply gone is written back, and so is one a tombstone has replaced. A tombstone
+//    NEVER retires a record THIS TAB authored -- writing four fields is no harder for a hostile
+//    page of the origin than removing the key was -- so that tab's only ways out are its own
+//    wallet and its own Forget. A tab that merely adopted the record is still released by the
+//    tab that resolved it, and is then told that the note has gone, never an outcome.
+//  - A watch loop belongs to the record it started with, and never ends by enabling Mint.
+//
+// The page's inline copy must be these exact bytes (website/test/t_inline.js).
+var MONEY = (function () {
+  "use strict";
+  var TRANSFER = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
+  var ZERO32 = "0x" + "0".repeat(64), MINT = "0x1249c58b", MAX = 100, FOUNDERS = 20;
+  function isHash(x) { return typeof x === "string" && /^0x[0-9a-fA-F]{64}$/.test(x); }
+  function isAddr(x) { return typeof x === "string" && /^0x[0-9a-fA-F]{40}$/.test(x); }
+  function isMain(c) { return typeof c === "string" ? /^(0x0*1|1)$/i.test(c) : typeof c === "number" ? c === 1 : typeof c === "bigint" ? c === 1n : false; }
+  function statusOf(s) { if (s === 1 || (typeof s === "string" && /^0x0*1$/i.test(s))) return "ok"; if (s === 0 || (typeof s === "string" && /^0x0+$/i.test(s))) return "bad"; return "odd"; }
+  // A price in ETH, exactly, from the wei. Never through a float: 0.0025 ETH must not print as
+  // "0.003 ETH", and one wei must not print as "0 ETH". Every price the page shows comes from here.
+  function ethText(wei) {
+    var w = BigInt(wei), neg = w < 0n; if (neg) w = -w;
+    var whole = (w / 1000000000000000000n).toString(), frac = (w % 1000000000000000000n).toString().padStart(18, "0").replace(/0+$/, "");
+    return (neg ? "-" : "") + whole + (frac ? "." + frac : "") + " ETH";
+  }
+  // One source's view of one transaction. k: "minted" {id, block} | "failed" {block} | "none" (no receipt yet) | "odd" (anything else).
+  function judge(r, hash, account, addr) {
+    try {
+      if (r === null || r === undefined) return { k: "none" };
+      if (typeof r !== "object" || !isHash(r.transactionHash) || r.transactionHash.toLowerCase() !== hash.toLowerCase()) return { k: "odd" };
+      if (typeof r.blockNumber !== "string" || !/^0x[0-9a-fA-F]{1,16}$/.test(r.blockNumber)) return { k: "odd" };
+      var st = statusOf(r.status), block = r.blockNumber.toLowerCase().replace(/^0x0+(?=.)/, "0x");
+      if (st === "bad") return isAddr(r.from) && r.from.toLowerCase() === account.toLowerCase() && isAddr(r.to) && r.to.toLowerCase() === addr.toLowerCase() ? { k: "failed", block: block } : { k: "odd" };   // a failure counts only for a transaction from this account to this contract
+      if (st !== "ok" || !Array.isArray(r.logs)) return { k: "odd" };
+      var ids = [];
+      for (var i = 0; i < r.logs.length; i++) {
+        var l = r.logs[i];
+        if (!l || typeof l !== "object" || !isAddr(l.address) || l.address.toLowerCase() !== addr.toLowerCase()) continue;
+        var t = l.topics; if (!Array.isArray(t) || t.length !== 4 || !t.every(isHash)) continue;
+        if (t[0].toLowerCase() !== TRANSFER || t[1].toLowerCase() !== ZERO32) continue;                       // a mint: from the zero address
+        if (t[2].toLowerCase() !== "0x" + "0".repeat(24) + account.slice(2).toLowerCase()) continue;          // to the SENDING account
+        var id = BigInt(t[3]); if (id <= BigInt(FOUNDERS) || id > BigInt(MAX)) return { k: "odd" };
+        ids.push(Number(id));
+      }
+      return ids.length === 1 ? { k: "minted", id: ids[0], block: block } : { k: "odd" };
+    } catch (e) { return { k: "odd" }; }
+  }
+  // Final decision for one round. wallet: verdict from the pinned wallet on chain 1, or null. nodes: verdicts from DIFFERENT public nodes.
+  function decide(wallet, nodes) {
+    if (wallet && (wallet.k === "minted" || wallet.k === "failed")) return wallet;
+    var seen = {};
+    for (var i = 0; i < nodes.length; i++) {
+      var v = nodes[i]; if (!v || (v.k !== "minted" && v.k !== "failed")) continue;
+      var key = v.k + ":" + (v.id || "") + ":" + v.block; seen[key] = (seen[key] || 0) + 1;
+      if (seen[key] >= 2) return v;
+    }
+    return { k: "unknown" };
+  }
+  // The pending-mint record. Stored as JSON under ONE key. Anything that is not exactly this shape is discarded.
+  function validRecord(text) {
+    try {
+      if (typeof text !== "string" || text.length > 400) return null;
+      var o = JSON.parse(text); if (!o || typeof o !== "object" || Array.isArray(o)) return null;
+      var keys = Object.keys(o).sort().join(","); if (keys !== "account,at,hash,n,total,v") return null;
+      if (o.v !== 1 || typeof o.n !== "string" || !/^[0-9a-f]{16}$/.test(o.n)) return null;
+      if (!isAddr(o.account) || o.account !== o.account.toLowerCase()) return null;
+      if (o.hash !== null && (!isHash(o.hash) || o.hash !== o.hash.toLowerCase())) return null;
+      if (!Number.isInteger(o.at) || o.at < 1750000000000) return null;
+      if (!Number.isInteger(o.total) || o.total < FOUNDERS || o.total >= MAX) return null;
+      return { v: 1, n: o.n, account: o.account, hash: o.hash, at: o.at, total: o.total };
+    } catch (e) { return null; }
+  }
+  // What a retired record leaves behind, under the same key. validRecord REJECTS this shape (the
+  // key list differs), so mint()'s look at the store reads a tombstone as "nothing on record" and
+  // the next mint writes over it. That is load-bearing: t_money asserts it.
+  function validTomb(text) {
+    try {
+      if (typeof text !== "string" || text.length > 400) return null;
+      var o = JSON.parse(text); if (!o || typeof o !== "object" || Array.isArray(o)) return null;
+      if (Object.keys(o).sort().join(",") !== "at,done,n,v") return null;
+      if (o.v !== 1 || typeof o.n !== "string" || !/^[0-9a-f]{16}$/.test(o.n)) return null;
+      if (o.done !== "minted" && o.done !== "failed" && o.done !== "dismissed") return null;
+      if (!Number.isInteger(o.at) || o.at < 1750000000000) return null;
+      return { v: 1, n: o.n, done: o.done, at: o.at };
+    } catch (e) { return null; }
+  }
+  var TOMB_LIFE = 7 * 24 * 3600 * 1000;
+  // env: { addr, price (BigInt, the page's constant), provider() -> pinned provider or null,
+  //        account() -> lowercased pinned account or null,
+  //        readState() -> {total, revealed, price} BigInts agreed by two nodes at one block (throws if not verifiable),
+  //        nodeReceipts(hash) -> array of raw receipts, one per public node that answered (null allowed),
+  //        ownedSince(total, account) -> ids > total now owned by account (agreed by two nodes) or [],
+  //        store: {get(), set(text) -> bool, del()}, lock() -> release function or null, ui: {show(kind, rec, extra)},
+  //        mine: {get() -> the record id this TAB asked the wallet for, or null, set(n), clear()} (sessionStorage),
+  //        now(), random16(), sleep(ms), withTimeout(promise, ms) }
+  function createFlow(env) {
+    var S = { busy: false, rec: null, running: false, nullRounds: 0, claim: null, done: {} };
+    function persist() { try { return env.store.set(JSON.stringify(S.rec)) !== false; } catch (e) { return false; } }
+    // Is this record one THIS TAB asked the wallet for? The claim is in sessionStorage, which
+    // survives a reload of this tab and which no other page of the origin can read or write;
+    // S.claim is the same answer in memory, for a browser that refuses sessionStorage.
+    //
+    // The claim is the WHOLE record, not its id: the id is written in plain text inside the
+    // record in localStorage, so a page of the origin can copy it. Only something this tab put
+    // in sessionStorage can prove authorship, and the record's own fields are what identify it,
+    // the hash above all -- a record carrying this tab's id and a hash it never received is
+    // somebody else's note, and is treated as one.
+    function mark(rec) { return rec ? [rec.v, rec.n, rec.account, rec.hash || "", rec.at, rec.total].join("|") : ""; }
+    // Did THIS DOCUMENT ask the wallet for this record? Only its own memory can answer that, and
+    // only this answer may retire anything. sessionStorage is scoped to the TAB, not to the
+    // document, so a page of the origin that the tab navigates to can read and write env.mine:
+    // it is a convenience for wording after a reload, never proof. A reload therefore ends in a
+    // verdict the visitor is told and retires themselves, which costs one press and closes the
+    // whole family of planted-record routes.
+    function sent(rec) { return !!rec && S.claim === mark(rec); }
+    function authored(rec) {
+      if (!rec) return false;
+      if (sent(rec)) return true;
+      try { return !!env.mine && env.mine.get() === mark(rec); } catch (e) { return false; }
+    }
+    function claim(rec) { S.claim = mark(rec); try { if (env.mine) env.mine.set(S.claim); } catch (e) {} }   // called again whenever the record changes
+    function unclaim(rec) { if (S.claim === mark(rec)) S.claim = null; try { if (env.mine && env.mine.get() === mark(rec)) env.mine.clear(); } catch (e) {} }
+    // A record is retired by a tombstone, never by a disappearance. If another record is on disk
+    // by now, this tab stays locked on that one instead.
+    function retire(rec, done) {
+      try {
+        var t = env.store.get(), cur = t === null || t === undefined ? null : validRecord(t);
+        if (cur && cur.n !== rec.n) { S.rec = cur; S.nullRounds = 0; S.owned = []; unclaim(rec); watch(); return false; }   // another tab's mint is on record: this tab stays locked on it
+        if (env.store.set(JSON.stringify({ v: 1, n: rec.n, done: done, at: env.now() })) === false) {
+          env.store.del();                                                                  // no tombstone: retire by deletion, which is what this did before tombstones
+          var after = env.store.get();
+          if (after !== null && after !== undefined && validRecord(after)) return false;     // the record is STILL there: keep holding it rather than pretend
+        }
+      } catch (e) { return false; }
+      S.rec = null; S.nullRounds = 0; S.owned = []; unclaim(rec);                           // cleared only once the tombstone is really written
+      S.done[rec.n] = true;                                                                 // this document settled that mint on its own wallet's word
+      return true;
+    }
+    function canMint() { return !S.busy && !S.rec && !!env.provider() && !!env.account(); }
+    function load() {                                     // call once at start, and from the "storage" event
+      if (S.busy) return;
+      var txt = null, readable = true;
+      try { txt = env.store.get(); } catch (e) { readable = false; }
+      if (!readable) return;                              // nothing can be concluded from a store that will not answer
+      var rec = txt === null || txt === undefined ? null : validRecord(txt);
+      var tomb = rec || txt === null || txt === undefined ? null : validTomb(txt);
+      if (txt !== null && txt !== undefined && !rec && !tomb) { try { env.store.del(); } catch (e) {} }   // junk
+      if (tomb) {
+        // A tombstone is four fields, and the only one an attacker must guess is the id, which is
+        // written inside the record they are already reading. So it releases NOTHING: a tab that
+        // is holding a record keeps it, whether it sent the mint or adopted it, until its own
+        // wallet settles it or the visitor presses Forget in that tab -- which is what rule 1
+        // says, and what the Forget dialog is for. All a tombstone does is stop a FRESH load from
+        // taking up a mint that has already been resolved.
+        if (S.rec) persist();                             // a tombstone releases nothing AND destroys nothing: the record every later load depends on goes back
+        else if (env.now() - tomb.at > TOMB_LIFE) { try { env.store.del(); } catch (e) {} }
+        return;
+      }
+      if (!rec) { if (S.rec) persist(); return; }          // the key has simply gone: write it back, never clear on a disappearance
+      if (S.rec && S.rec.n === rec.n) return;             // the record this tab already watches. A hash is NEVER adopted from storage: it enters a record only as this tab's own wallet returned it, which is what closes the planted-hash route
+      if (S.done[rec.n]) return;                          // this document retired that mint on its own wallet's word: a tab still watching writing the record back is not news, and must not take the outcome off the screen
+      if (S.rec && S.running && authored(S.rec)) return;  // this tab's own mint: nothing another page stores can replace it
+      S.rec = rec; S.nullRounds = 0; S.owned = [];
+      env.ui.show("unknown", rec, { why: sent(rec) ? "reload" : "foreign", mine: authored(rec) });
+      watch();
+    }
+    async function walletVerdict(rec) {
+      var p = env.provider(); if (!p) return null;
+      try {
+        if (!isMain(await env.withTimeout(p.request({ method: "eth_chainId" }), 8000))) return null;
+        var r = await env.withTimeout(p.request({ method: "eth_getTransactionReceipt", params: [rec.hash] }), 15000);
+        if (!isMain(await env.withTimeout(p.request({ method: "eth_chainId" }), 8000))) return null;        // still mainnet AFTER the read
+        return judge(r, rec.hash, rec.account, env.addr);
+      } catch (e) { return null; }
+    }
+    // Every verdict carries where it came from. Only src "wallet" on a record this tab authored
+    // may retire anything; watch() and dismiss() both check it.
+    async function round(rec, force) {
+      if (!rec.hash) {                                    // nothing to look up: stays UNKNOWN; add what the chain shows
+        var owned = []; try { owned = await env.ownedSince(rec.total, rec.account); } catch (e) {}
+        env.ui.show("unknown", rec, { why: sent(rec) ? "no-hash" : "foreign", mine: authored(rec), owned: owned }); return { k: "unknown", src: "none" };
+      }
+      var w = await walletVerdict(rec);
+      if (w && (w.k === "minted" || w.k === "failed")) return { k: w.k, id: w.id, block: w.block, src: "wallet" };
+      S.nullRounds = w && w.k === "none" ? S.nullRounds + 1 : 0;
+      if (!force && w && w.k === "none" && S.nullRounds < 5) return { k: "unknown", src: "wallet" };   // wallet answers but has no receipt yet: do not tell public nodes the hash for the first ~minute
+      var raw = []; try { raw = await env.nodeReceipts(rec.hash); } catch (e) {}
+      var d = decide(null, raw.map(function (r) { return judge(r, rec.hash, rec.account, env.addr); }));
+      if (d.k === "unknown" && env.now() - rec.at > 60000) { try { S.owned = await env.ownedSince(rec.total, rec.account); } catch (e) {} }   // a hint only, never an outcome
+      return { k: d.k, id: d.id, block: d.block, src: d.k === "unknown" ? "none" : "nodes" };
+    }
+    async function watch() {                              // runs until decided or dismissed; never "times out" into an enabled Mint button
+      if (S.running) { S.again = true; return; }           // the loop that is ending starts a new one for the current record
+      S.running = true;
+      try {
+        for (var i = 0; S.rec && (env.maxRounds === undefined || i < env.maxRounds); i++) {
+          var rec = S.rec, v = await round(rec);
+          if (S.rec !== rec) break;                       // dismissed meanwhile
+          if (v.k === "minted" || v.k === "failed") {
+            if (v.src === "wallet" && (sent(rec) || (authored(rec) && v.k === "minted"))) { var gone = retire(rec, v.k); env.ui.show(v.k, rec, { k: v.k, id: v.id, block: v.block, kept: !gone }); break; }
+            env.ui.show("other-verdict", rec, { k: v.k, id: v.id, src: v.src, mine: authored(rec) });   // reported, never believed: the record stays and Mint stays off
+          } else if (rec.hash) env.ui.show("unknown", rec, { why: !sent(rec) ? "foreign" : i > 150 ? "long" : "waiting", mine: authored(rec), owned: S.owned || [] });
+          await env.sleep(i < 30 ? 4000 : 15000);
+          if (S.rec !== rec) break;                       // dismissed during the sleep: a later record gets its own loop
+        }
+      } finally { S.running = false; if (S.again) { S.again = false; if (S.rec) watch(); } }
+    }
+    async function mint() {
+      if (S.busy || S.rec) return "blocked";
+      var p = env.provider(), acct = env.account();       // locals only from here on
+      if (!p || !acct) return "no-wallet";
+      S.busy = true; env.ui.show("checking");
+      var release = null;
+      try {
+        var got = null, readable = true;                   // the store must answer BEFORE the wallet is asked: without a record there is no protection to give
+        try { got = env.store.get(); } catch (e) { readable = false; }
+        if (!readable) { env.ui.show("no-store"); return "no-store"; }
+        try { release = env.lock ? await env.lock() : function () {}; } catch (e) { release = function () {}; }
+        if (!release) { env.ui.show("other-tab"); return "blocked"; }   // another tab is between its Mint click and its wallet's answer
+        var st; try { st = await env.readState(); } catch (e) { env.ui.show("unverified"); return "unverified"; }
+        if (st.price !== env.price || st.total < BigInt(FOUNDERS) || st.total > BigInt(MAX) || st.revealed > st.total) { env.ui.show("unverified"); return "unverified"; }
+        if (st.total >= BigInt(MAX)) { env.ui.show("soldout"); return "soldout"; }
+        if (st.revealed < BigInt(FOUNDERS)) { env.ui.show("closed"); return "closed"; }
+        var c, a;
+        try { c = await env.withTimeout(p.request({ method: "eth_chainId" }), 8000); a = await env.withTimeout(p.request({ method: "eth_accounts" }), 8000); } catch (e) { env.ui.show("wallet-unready"); return "wallet-unready"; }
+        if (!isMain(c)) { env.ui.show("wrong-chain"); return "wrong-chain"; }
+        if (!Array.isArray(a) || !isAddr(a[0]) || a[0].toLowerCase() !== acct) { env.ui.show("account-changed"); return "account-changed"; }
+        var prior = null, stillReadable = true;
+        try { prior = validRecord(env.store.get()); } catch (e) { stillReadable = false; }
+        if (!stillReadable) { env.ui.show("no-store"); return "no-store"; }
+        if (prior && S.done[prior.n]) prior = null;        // a record this document itself settled: minting again is the visitor's own choice, not a mint already in flight
+        if (prior) { S.rec = prior; S.nullRounds = 0; S.owned = []; env.ui.show("unknown", prior, { why: sent(prior) ? "reload" : "foreign", mine: authored(prior) }); watch(); return "blocked"; }   // a mint is already on record: never write over it
+        var mine = { v: 1, n: env.random16(), account: acct, hash: null, at: env.now(), total: Number(st.total) };
+        if (!validRecord(JSON.stringify(mine))) {          // the record is checked BEFORE the wallet is asked: a device whose clock is wrong would not get it back
+          env.ui.show(env.now() < 1750000000000 ? "clock" : "no-store"); return "no-store";
+        }
+        S.rec = mine; claim(mine); S.owned = []; S.nullRounds = 0;
+        if (!persist()) {                                  // the intent could not be put on disk: the wallet is NOT asked
+          S.rec = null; unclaim(mine); env.ui.show("no-store"); return "no-store";
+        }
+        await env.sleep(50);                               // two tabs: a moment later the stored record must still be this one
+        var back = null; try { back = validRecord(env.store.get()); } catch (e) {}
+        if (!back || back.n !== mine.n) {
+          S.rec = back; S.owned = []; unclaim(mine);
+          if (back) { env.ui.show("unknown", back, { why: sent(back) ? "reload" : "foreign", mine: authored(back) }); watch(); } else { S.rec = mine; claim(mine); persist(); env.ui.show("unknown", mine, { why: "not-asked" }); watch(); }
+          return "blocked";
+        }
+        env.ui.show("approve", mine, { saved: true });
+        var hash;
+        try { hash = await p.request({ method: "eth_sendTransaction", params: [{ from: acct, to: env.addr, value: "0x" + env.price.toString(16), data: MINT }] }); }
+        catch (e) {
+          S.rec = mine;
+          if (e && e.code === 4001) { retire(mine, "dismissed"); env.ui.show("declined"); return "declined"; }   // the ONLY "not sent"
+          env.ui.show("unknown", mine, { why: "wallet-error" }); watch(); return "unknown";
+        }
+        S.rec = mine;                                     // the wallet was asked for THIS mint: it is the record, whatever happened meanwhile
+        if (!isHash(hash)) { env.ui.show("unknown", mine, { why: "no-hash" }); watch(); return "unknown"; }
+        mine.hash = hash.toLowerCase(); claim(mine); persist(); env.ui.show("sent", mine); watch(); return "sent";   // the claim covers the hash THIS TAB was given
+      } finally { if (release) release(); S.busy = false; if (!S.rec) load(); }   // take up what another tab stored while this one was busy
+    }
+    async function dismiss() {                            // the page asks in a dialog before calling this; one more look first
+      var rec = S.rec; if (!rec || S.busy) return;        // never while the wallet is being asked
+      var v = { k: "unknown", src: "none" };
+      if (rec.hash) { try { v = await round(rec, true); } catch (e) {} }
+      if (S.rec !== rec) return;
+      var settled = v.k === "minted" || v.k === "failed";
+      var wasSent = sent(rec), wasMine = authored(rec);     // read before retiring: retiring gives up the claim
+      var gone = retire(rec, settled ? v.k : "dismissed");
+      if (settled && v.src === "wallet" && (wasSent || (wasMine && v.k === "minted"))) env.ui.show(v.k, rec, { k: v.k, id: v.id, block: v.block, kept: !gone });
+      else if (settled) env.ui.show("other-verdict", rec, { k: v.k, id: v.id, src: v.src, mine: wasMine, forgotten: gone, kept: !gone });
+      else env.ui.show("dismissed", rec, { kept: !gone });
+    }
+    function reopen(rec) {                                // a confirmed mint whose block was later replaced: watch it again
+      if (S.rec || S.busy) return false;
+      S.rec = rec; claim(rec); S.nullRounds = 0; S.owned = []; persist();
+      env.ui.show("unknown", rec, { why: "reorg" }); watch(); return true;
+    }
+    return { mint: mint, load: load, dismiss: dismiss, reopen: reopen, canMint: canMint, state: S };
+  }
+  return { isHash: isHash, isAddr: isAddr, isMain: isMain, statusOf: statusOf, ethText: ethText, judge: judge, decide: decide, validRecord: validRecord, validTomb: validTomb, createFlow: createFlow, TRANSFER: TRANSFER, MINT: MINT, MAX: MAX, FOUNDERS: FOUNDERS };
+})();
+if (typeof module !== "undefined" && module.exports) module.exports = MONEY;
+
+(function () {
+  "use strict";
+  // ---- What this page talks to. Nothing in the address bar can change any of it. ----
+  var ADDR = "0x0000000000000000000000000000000000000000";   // the deployed collection; set at deployment
+  var PRICE = null;                                          // the mint price in wei, as a BigInt; set at deployment
+  var CANONICAL = "";                                        // this page's own address, once it is hosted
+  var EXPLORER = "https://etherscan.io";
+  // The published weights: their SHA-256 is fixed in the contract's code, and the page refuses
+  // to draw anything from bytes that do not hash to it.
+  var WEIGHTS_SHA256 = "0x5bd2e17cdecaa0dd823ecc110d891d41746f8d8f49b1f61909e2c4606c3592fb";
+  // Public nodes, used only for READING. An answer counts only when two of them agree -- which is
+  // worth nothing unless they are SEPARATE operators. These passed scripts/check-endpoints.js from
+  // a real network: a keyless read on mainnet, the cross-origin request, eth_call itself,
+  // eth_getStorageAt at a pinned block, and the 13,421,772-gas allowance one tokenURI read takes.
+  // Two candidates gave themselves away as something else: dRPC's own documentation calls it a
+  // gateway to third-party partners, and Blast refused a read in Alchemy's words.
+  //
+  // What is known about these, which is not the same as all being independent:
+  //   publicnode.com   Allnodes. States that it runs its own nodes in three regions, and refuses
+  //                    an archive read in its own words, on its own domain.
+  //   mevblocker.io    An MEV-protection relay, built by CoW Protocol, Agnostic Relay and Beaver
+  //                    Build and since acquired by Special Mechanisms Group. Whose nodes serve its
+  //                    reads is not documented, but it refuses in words of its own: not Alchemy's
+  //                    compute units, not Infura's project id, not Allnodes', not Nodies'.
+  //   blxrbdn.com      bloXroute Labs, which has run its own bare-metal relay nodes on Ethereum
+  //                    since 2018: a fixed, named operator. The slowest of the four at about
+  //                    3.0s against 1.0s, which is the price of that.
+  //   blockrazor.xyz   BlockRazor's own transaction infrastructure. Its node is PRUNED -- it
+  //                    answers "pruned history unavailable" for old state -- so a read pinned to a
+  //                    block older than its window is refused. The page re-pins every 45 seconds
+  //                    while it is visible, so that window is rarely reached. When it is, the
+  //                    refusal is an ANSWER (see ask() below): it never counts towards agreement,
+  //                    and it never takes the endpoint out of the rotation, so the other three
+  //                    carry the read and the only cost is one wasted request each time. The sick
+  //                    list is for silence and malformed answers, not for refusals.
+  // Provoked, all four refuse in words of their own, and none in another's: Allnodes names its own
+  // domain, MEV Blocker gives a bare range error, bloXroute says "method not available",
+  // BlockRazor speaks of pruned history. Not proof of four companies, but no sign of fewer, and
+  // all four are now OPERATORS rather than gateways. eth-pokt.nodies.app was here and was removed
+  // for that reason: a POKT gateway picks a third-party node runner per request, so the party
+  // answering is not fixed and cannot be established from outside -- the same property dRPC was
+  // rejected for, and one --whose cannot see past, because it reports the gateway's own front end
+  // and never the node behind it. "Two different operators agreed" has to mean something.
+  //
+  // The cost of that choice: three of the four -- MEV Blocker, bloXroute and BlockRazor -- are in
+  // the business of SENDING transactions, where serving reads is a courtesy that can be withdrawn.
+  // Flashbots Protect refuses eth_call as "not whitelisted", and MeowRPC -- which was here until
+  // it was asked directly -- had quietly stopped serving it while answering everything else. That
+  // risk is detectable and recoverable: scripts/check-endpoints.js catches it and the fix is to
+  // swap an endpoint. A gateway's identity problem is neither. Re-run the check before each
+  // release, not only when something breaks.
+  // `node scripts/check-endpoints.js --whose` provokes each endpoint and prints the words it
+  // refuses in, which is the only signal an outsider gets about who is really behind it.
+  var RPCS = [
+    "https://ethereum-rpc.publicnode.com",
+    "https://rpc.mevblocker.io",
+    "https://eth.rpc.blxrbdn.com",
+    "https://eth.blockrazor.xyz"
+  ];
+  var MAX = 100, FOUNDERS = 20, CLIENTS = 100;
+  var SEL = {
+    totalSupply: "0x18160ddd", revealed: "0x51830227", price: "0xa035b1fe", ownerOf: "0x6352211e",
+    seedOf: "0x82829f74", anchorOf: "0x01f0c3d4", clientOf: "0x50e3ccc0", verdicts: "0x81fa0f24",
+    weightStore: "0xb6d9019a", weightsHash: "0x5cdc62c9", tokenURI: "0xc87b56dd",
+    reveal: "0xa475b5dd"
+  };
+  var T_REVEALED = "0x7d69e344e8948ee2d0ae2411f140ed9d811e9281db0368d2f77a802d9d8346f5";
+  var T_REANCHORED = "0x884389e32d25fd4cea4467b96c30a64f13132d188a1572a24ee4235ac80d50ba";
+  var URI_GAS = "0xcccccc";   // 13,421,772: the gas tokenURI needs in the dearest state
+
+  if (window.top !== window.self) {
+    document.body.textContent = "For your safety this page does not run inside another page. Open " + (CANONICAL || "its own address") + " directly.";
+    return;
+  }
+  // Said in the HTML, removed here: a page whose script never runs (a changed byte, a
+  // policy that refuses it) then says so instead of looking like one that has not finished.
+  try { var dead = document.getElementById("dead"); if (dead) dead.remove(); } catch (e) {}
+  var $ = function (id) { return document.getElementById(id); };
+  if (typeof BigInt !== "function" || typeof fetch !== "function" || typeof AbortController !== "function" ||
+      !window.HTMLDialogElement || !window.crypto || !window.crypto.getRandomValues || !window.crypto.subtle) {
+    $("s-config").textContent = "This browser is too old to read Ethereum safely. Please open this page in a current browser.";
+    $("s-config").className = "status warn";
+    return;
+  }
+  var configured = /^0x[0-9a-fA-F]{40}$/.test(ADDR) && !/^0x0+$/.test(ADDR) && typeof PRICE === "bigint";
+  if (!configured) {
+    $("s-config").textContent = "This page has not been pointed at a deployed collection yet, so it reads nothing and cannot mint. The contract address and the price are set when the collection is deployed.";
+    $("s-config").className = "status warn";
+  }
+
+  var isMain = MONEY.isMain, isHash = MONEY.isHash, isAddr = MONEY.isAddr;
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function withTimeout(promise, ms) {
+    return new Promise(function (res, rej) {
+      var t = setTimeout(function () { rej(new Error("timeout")); }, ms);
+      Promise.resolve(promise).then(function (v) { clearTimeout(t); res(v); }, function (e) { clearTimeout(t); rej(e); });
+    });
+  }
+  function word(n) { return BigInt(n).toString(16).padStart(64, "0"); }
+  function plural(n, w) { return n + " " + w + (Number(n) === 1 ? "" : "s"); }
+  var ethText = MONEY.ethText;                           // a price in ETH exactly, from the wei, never through a float
+  function clock() { var d = new Date(); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); }
+  function setText(el, text) { if (el.textContent !== text) el.textContent = text; }
+  function el(tag, text, cls) { var e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; }
+  function bytesOf(hex) {
+    var a = new Uint8Array((hex.length - 2) / 2);
+    for (var i = 0; i < a.length; i++) a[i] = parseInt(hex.substr(2 + i * 2, 2), 16);
+    return a;
+  }
+  function hexOf(bytes) {
+    var s = "0x";
+    for (var i = 0; i < bytes.length; i++) s += bytes[i].toString(16).padStart(2, "0");
+    return s;
+  }
+  async function sha256(bytes) { return hexOf(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))); }
+  function b64(s) { return btoa(s); }
+
+  // ---------- reading the chain ----------
+  function shapeOk(method, r) {
+    if (method === "eth_call") return typeof r === "string" && /^0x([0-9a-f]{64})+$/i.test(r);
+    if (method === "eth_getCode") return typeof r === "string" && /^0x([0-9a-f]{2})*$/i.test(r);
+    if (method === "eth_getStorageAt") return typeof r === "string" && /^0x[0-9a-f]{64}$/i.test(r);
+    if (method === "eth_blockNumber") return typeof r === "string" && /^0x[0-9a-f]{1,12}$/i.test(r);
+    if (method === "eth_getTransactionReceipt") return r === null || (typeof r === "object" && !Array.isArray(r));
+    return false;
+  }
+  async function ask(url, method, params, ms) {
+    var ctl = new AbortController(), timer = setTimeout(function () { ctl.abort(); }, ms || 8000);
+    try {
+      var res = await fetch(url, {
+        method: "POST", headers: { "content-type": "application/json" }, signal: ctl.signal,
+        credentials: "omit", cache: "no-store", referrerPolicy: "no-referrer",
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: method, params: params })
+      });
+      if (!res.ok) throw new Error("node");
+      var j = await res.json();
+      // A node that answers with a JSON-RPC error has answered: the call reverted, or it does not
+      // serve that method. That is not a sick node, and must not take it out of the rotation.
+      if (j && typeof j === "object" && !Array.isArray(j) && j.error) { var ans = new Error("rpc error"); ans.answered = true; throw ans; }
+      if (!j || typeof j !== "object" || Array.isArray(j) || !("result" in j) || !shapeOk(method, j.result)) throw new Error("node");
+      return j.result;
+    } finally { clearTimeout(timer); }
+  }
+  var rot = 0, sick = {};
+  // A node that fails or does not answer is left alone for a minute, so one dead or stalled
+  // endpoint does not slow every read down. Never below two nodes: with fewer than two left
+  // all of them are asked again, because an answer still needs two of them to agree.
+  // The minute is PER METHOD: an endpoint that serves everything but one method should be
+  // dropped for that method only, not for the whole page.
+  function ill(k, method) { return method + "@" + k; }
+  function order(method) {
+    var now = Date.now(), live = [], all = [];
+    for (var i = 0; i < RPCS.length; i++) { all.push(i); if (!(sick[ill(i, method)] > now)) live.push(i); }
+    var use = live.length >= 2 ? live : all;
+    var start = rot++ % use.length, out = [];
+    for (var k = 0; k < use.length; k++) out.push(use[(start + k) % use.length]);
+    return out;
+  }
+  // Two DIFFERENT public nodes must give the same answer. One node alone is never believed.
+  // Hex digits are compared without regard to case, which cannot change a decoded value.
+  async function agreed(method, params, ms) {
+    var use = order(method), got = [];
+    for (var i = 0; i < use.length; i += 2) {
+      var pair = use.slice(i, i + 2);
+      var rs = await Promise.all(pair.map(function (k) {
+        return ask(RPCS[k], method, params, ms).then(
+          function (r) { delete sick[ill(k, method)]; return String(r).toLowerCase(); },
+          function (e) { if (!(e && e.answered)) sick[ill(k, method)] = Date.now() + 60000; return null; }
+        );
+      }));
+      for (var k2 = 0; k2 < rs.length; k2++) {
+        if (rs[k2] === null) continue;
+        if (got.indexOf(rs[k2]) !== -1) return rs[k2];
+        got.push(rs[k2]);
+      }
+    }
+    throw new Error("no agreement");
+  }
+  // The pinned wallet as a source, only if it is on mainnet before AND after the read.
+  async function walletRead(method, params) {
+    var p = provider; if (!p) throw new Error("no wallet");
+    if (!isMain(await withTimeout(p.request({ method: "eth_chainId" }), 8000))) throw new Error("chain");
+    var r = await withTimeout(p.request({ method: method, params: params }), 15000);
+    if (!isMain(await withTimeout(p.request({ method: "eth_chainId" }), 8000))) throw new Error("chain");
+    if (!shapeOk(method, r)) throw new Error("shape");
+    return typeof r === "string" ? r.toLowerCase() : r;
+  }
+  async function read(method, params) {
+    try { return await agreed(method, params); } catch (e) { return walletRead(method, params); }
+  }
+  function one(hex) { if (typeof hex !== "string" || hex.length !== 66) throw new Error("shape"); return BigInt(hex); }
+  function call(data, tag) { return [{ to: ADDR, data: data }, tag || "latest"]; }
+  // A dynamic `bytes` or `string` return value: offset 0x20, then the length, then the bytes.
+  function abiBytes(hex) {
+    if (typeof hex !== "string" || hex.length < 2 + 128) throw new Error("shape");
+    if (BigInt("0x" + hex.substr(2, 64)) !== 32n) throw new Error("shape");
+    var len = Number(BigInt("0x" + hex.substr(66, 64)));
+    if (!Number.isInteger(len) || len < 0 || 2 + 128 + len * 2 > hex.length) throw new Error("shape");
+    return bytesOf("0x" + hex.substr(130, len * 2));
+  }
+  function abiText(hex) {
+    var b = abiBytes(hex), s = "";
+    for (var i = 0; i < b.length; i++) { if (b[i] < 32 || b[i] > 126) throw new Error("not text"); s += String.fromCharCode(b[i]); }
+    return s;
+  }
+  // One snapshot at one block that at least two nodes have.
+  async function readState() {
+    var heads = (await Promise.all(RPCS.map(function (u) {
+      return ask(u, "eth_blockNumber", []).then(function (h) { return BigInt(h); }, function () { return null; });
+    }))).filter(function (h) { return h !== null; }).sort(function (a, b) { return a < b ? 1 : a > b ? -1 : 0; });
+    var tag, viaWallet = false;
+    if (heads.length >= 2) tag = "0x" + heads[1].toString(16);
+    else { tag = "0x" + BigInt(await walletRead("eth_blockNumber", [])).toString(16); viaWallet = true; }
+    function rd(data) { var p = call(data, tag); return viaWallet ? walletRead("eth_call", p) : read("eth_call", p); }
+    var r = await Promise.all([rd(SEL.totalSupply), rd(SEL.revealed), rd(SEL.price)]);
+    var st = { total: one(r[0]), revealed: one(r[1]), price: one(r[2]), tag: tag };
+    if (st.total < BigInt(FOUNDERS) || st.total > BigInt(MAX) || st.revealed < 0n || st.revealed > st.total || st.price !== PRICE) throw new Error("could not be verified");
+    return st;
+  }
+  async function nodeReceipts(hash) {
+    var rs = await Promise.all(RPCS.map(function (u) {
+      return ask(u, "eth_getTransactionReceipt", [hash], 12000).then(function (r) { return { r: r }; }, function () { return null; });
+    }));
+    return rs.filter(function (x) { return x !== null; }).map(function (x) { return x.r; });
+  }
+  var ownedCache = { key: "", at: 0, ids: [] };
+  async function ownedSince(total, acct) {
+    var key = total + ":" + acct;
+    if (ownedCache.key === key && Date.now() - ownedCache.at < 60000) return ownedCache.ids;
+    var st = await readState(), out = [], top = Number(st.total);
+    // This is a hint for a visitor whose mint has no confirmed outcome, never an outcome itself,
+    // so it is capped: twelve tokens is two dozen requests, and the tokens minted since are the
+    // ones that could be theirs. Without the cap a stuck record walks the whole collection every
+    // minute, which is 160 requests a minute for a hint.
+    var last = Math.min(top, total + 12);                  // the twelve minted straight after their own: the ones that could be theirs
+    for (var id = total + 1; id <= last; id++) {
+      try {
+        var o = await agreed("eth_call", call(SEL.ownerOf + word(id), st.tag));
+        if (o.length === 66 && o.slice(26) === acct.slice(2)) out.push(id);
+      } catch (e) {}
+    }
+    ownedCache = { key: key, at: Date.now(), ids: out };
+    return out;
+  }
+
+  // ---------- the weights, and the drawing ----------
+  var W = null, bandsCache = {}, artOk = false, artNote = "";
+  try {                                                      // the port's own self-test, before anything is drawn
+    var sw = [];
+    for (var si = 0; si < 129; si++) { var sv = parseInt(PORT.SELF.w.substr(si * 2, 2), 16); sw.push(sv > 127 ? sv - 256 : sv); }
+    var sb = PORT.bandsQuadrant(sw);
+    artOk = sb.join("") === PORT.SELF.bands &&
+            PORT.svg(sb, true, new Uint8Array(32), []).length === PORT.SELF.svgLen &&
+            PORT.bandsQuadrant(new Array(129).fill(0)).every(function (b) { return b === PORT.SELF.flatBand; });
+  } catch (e) { artOk = false; }
+  if (!artOk) artNote = "This browser did not pass the drawing self-test, so no mosaics are shown here.";
+
+  // The hundred clients' weights are the code of the weight store, a contract with no functions.
+  // They are accepted only if their SHA-256 is the one the collection's own code states.
+  async function loadWeights() {
+    if (W || !artOk || !configured) return W;
+    var storeAddr = await agreed("eth_call", call(SEL.weightStore));
+    if (storeAddr.length !== 66 || !/^0x0{24}[0-9a-f]{40}$/.test(storeAddr)) throw new Error("shape");
+    var pinned = await agreed("eth_call", call(SEL.weightsHash));
+    if (pinned !== WEIGHTS_SHA256.toLowerCase()) throw new Error("the contract states other weights");
+    var code = await agreed("eth_getCode", ["0x" + storeAddr.slice(26), "latest"], 20000);
+    var all = PORT.unpackStore(code);
+    if (!all) throw new Error("the weight store is not the right size");
+    if (await sha256(bytesOf(code).slice(1)) !== WEIGHTS_SHA256) throw new Error("the weights do not hash to the published value");
+    W = all;
+    return W;
+  }
+  function bandsOf(client) {
+    if (!bandsCache[client]) bandsCache[client] = PORT.bandsQuadrant(W[client]);
+    return bandsCache[client];
+  }
+  async function digestsFor(seed) {
+    var inputs = PORT.digestInputs(seed), out = [];
+    for (var i = 0; i < inputs.length; i++) out.push(new Uint8Array(await crypto.subtle.digest("SHA-256", inputs[i])));
+    return out;
+  }
+  async function drawToken(client, trusted, seedHex) {
+    var seed = bytesOf(seedHex);
+    return PORT.svg(bandsOf(client), trusted, seed, trusted ? [] : await digestsFor(seed));
+  }
+  function svgUrl(svg) { return "data:image/svg+xml;base64," + b64(svg); }   // shown through <img>, where nothing in it can run
+
+  // ---------- tokens ----------
+  var view = null, lastGood = "", seq = 0, G = {}, inFlight = {}, cells = [], queue = [], working = 0;
+  var facts = {}, verdictBytes = null, verdictFor = null, wanted = {}, io = null;
+  if ("IntersectionObserver" in window) {
+    try {
+      io = new IntersectionObserver(function (es) {
+        var any = false;
+        es.forEach(function (e) {
+          if (!e.isIntersecting) return;
+          var id = Number(e.target.dataset.id); io.unobserve(e.target);
+          if (!wanted[id]) { wanted[id] = true; any = true; }
+        });
+        if (any) want();
+      }, { rootMargin: "1200px" });
+    } catch (e) { io = null; }
+  }
+  function verdictOf(id) {
+    if (!verdictBytes || id > verdictBytes.length) return null;
+    return verdictBytes[id - 1] === 1;
+  }
+  function want() {
+    if (!view || !artOk) return;
+    for (var id = 1; id <= Number(view.revealed); id++) {
+      if (wanted[id] && !G[id] && !inFlight[id] && verdictOf(id) !== null && (clientCache[id] !== undefined || !haveClients())) { inFlight[id] = true; queue.push(id); }   // without the table, loadToken asks clientOf(id) one token at a time: slower, but the gallery still fills
+    }
+    paint(); pump();
+  }
+  function buildGrid() {
+    var grid = $("grid");
+    for (var id = 1; id <= MAX; id++) {
+      var li = document.createElement("li");
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "cell unminted"; b.dataset.id = String(id); b.disabled = true;
+      b.appendChild(el("span", "", "tag"));
+      b.appendChild(el("span", "#" + id, "n mono"));
+      b.addEventListener("click", onCell);
+      li.appendChild(b); grid.appendChild(li); cells[id] = b;
+      setCell(id, "start");
+      if (io) io.observe(b); else wanted[id] = true;
+    }
+  }
+  function setCell(id, kind) {
+    var b = cells[id], v = verdictOf(id);
+    var key = kind + (kind === "art" ? ":" + G[id].length + ":" + v : "");
+    if (b.dataset.k === key && (kind !== "art" || b.querySelector("img"))) return;
+    b.dataset.k = key;
+    var tag = b.querySelector(".tag"), img = b.querySelector("img");
+    if (kind !== "art" && img) { img.remove(); img = null; }
+    if (kind === "art") {
+      if (!img) { img = document.createElement("img"); img.alt = ""; b.insertBefore(img, b.firstChild); }
+      img.src = svgUrl(G[id]); tag.textContent = "";
+      b.className = "cell" + (v === false ? " rejected" : ""); b.disabled = false;
+      b.setAttribute("aria-label", "Byzantine number " + id + ", " + (v === false ? "rejected" : "trusted") + " by the rule" + (!view || view.revealed < BigInt(MAX) ? " for now" : "") + ". Open details.");
+    } else if (kind === "waiting") {
+      // The status words are repeated verbatim in the name rather than paraphrased, so that what a
+      // voice user can see is in the name. The cell's "#36" badge cannot be: see the note on
+      // label-content-name-mismatch in audit/FIXES.md.
+      b.className = "cell"; b.disabled = false; tag.textContent = "minted, waiting to be revealed";
+      b.setAttribute("aria-label", "Byzantine number " + id + ", " + tag.textContent + ". Open details.");
+    } else if (kind === "loading") {
+      b.className = "cell"; b.disabled = false; tag.textContent = artOk ? "reading…" : "not shown";
+      b.setAttribute("aria-label", "Byzantine number " + id + ", revealed. Its mosaic is " + (artOk ? "still being read" : "not shown") + ". Open details.");
+    } else if (kind === "start") {
+      b.className = "cell unminted"; b.disabled = true; tag.textContent = "";
+      b.setAttribute("aria-label", "Byzantine number " + id + ", not read yet");
+    } else {
+      b.className = "cell unminted"; b.disabled = true; tag.textContent = "not minted";
+      b.setAttribute("aria-label", "Byzantine number " + id + ", " + tag.textContent + " yet");
+    }
+  }
+  function pump() {
+    while (working < 2 && queue.length) {
+      var id = queue.shift(); working++;
+      loadToken(id).then(function () { working--; paint(); pump(); });
+    }
+  }
+  var clientCache = {}, seedCache = {};
+  async function clientOf(id) {
+    if (clientCache[id] === undefined) {
+      var r = await agreed("eth_call", call(SEL.clientOf + word(id)));
+      var n = Number(one(r));
+      if (!Number.isInteger(n) || n < 0 || n >= CLIENTS) throw new Error("shape");
+      clientCache[id] = n;
+    }
+    return clientCache[id];
+  }
+  function haveClients() { return clientTable !== null; }
+  async function seedOf(id) {
+    if (seedCache[id] === undefined) {
+      var r = await agreed("eth_call", call(SEL.seedOf + word(id)));
+      if (r.length !== 66) throw new Error("shape");
+      if (/^0x0+$/.test(r)) return r;                        // a waiting token has no seed yet: NEVER cached, or the token would be drawn from zero for ever once it is revealed
+      seedCache[id] = r;
+    }
+    return seedCache[id];
+  }
+  async function loadToken(id) {
+    try {
+      for (var attempt = 0; attempt < 2; attempt++) {
+        try {
+          var v = verdictOf(id);
+          if (v === null) throw new Error("no verdict");
+          // only a rejected token's image depends on its seed, so only it needs that read
+          G[id] = await drawToken(await clientOf(id), v, v ? "0x" + "00".repeat(32) : await seedOf(id));
+          if (showing === id && $("dlg").open) fillDialog(id);
+          return;
+        } catch (e) { await sleep(1500 * (attempt + 1)); }
+      }
+    } finally { delete inFlight[id]; }     // not verified now: not shown yet, tried again on the next tick
+  }
+  function paint() {
+    if (!view) return;
+    var total = Number(view.total), revealed = Number(view.revealed), have = 0, need = 0;
+    for (var id = 1; id <= MAX; id++) {
+      if (id > total) { delete G[id]; setCell(id, "none"); }
+      else if (id > revealed) { delete G[id]; setCell(id, "waiting"); }
+      else if (G[id]) { setCell(id, "art"); have++; need++; }
+      else { setCell(id, "loading"); if (wanted[id]) need++; }
+    }
+    var t;
+    if (artNote) t = artNote + " " + plural(revealed, "token") + " revealed.";   // whenever it is set, not only when the self-test failed
+    else if (!verdictBytes) t = "Reading the rule's verdicts from the contract…";
+    else if (!W) t = "Reading the hundred clients' weights from the contract…";
+    else if (!haveClients() && !have && !need) t = "Reading which client each token holds…";
+    else if (have < need) t = "Drawing from the contract's weights: " + have + " of " + need + (haveClients() ? "." : ", one token at a time: the table of clients could not be read, so each is being asked for separately.");
+    else t = plural(revealed, "revealed token") + ". Select one for its client, verdict, owner and seed.";
+    setText($("s-load"), t);
+  }
+
+  // ---------- which client each token holds ----------
+  // `uint8[100] _client` sits in four storage words, one byte per token, lowest token in the
+  // lowest byte. Four reads give all hundred, where asking clientOf(id) for each would be a
+  // hundred; the table is then checked against clientOf itself before it is used, and
+  // dropped for the slow way if it does not match.
+  var CLIENT_SLOT = 17, clientTable = null, clientsFor = null;
+  function decodeClients(words) {
+    var out = [], w, i, b;
+    for (w = 0; w < words.length; w++) {
+      for (i = 0; i < 32; i++) {
+        b = parseInt(words[w].substr(2 + 64 - 2 * (i + 1), 2), 16);
+        if (out.length < CLIENTS) out.push(b);
+      }
+    }
+    return out;
+  }
+  async function loadClients(st) {
+    var revealed = Number(st.revealed);
+    if (revealed === 0 || clientsFor === String(st.revealed)) return;
+    var words = [];
+    for (var k = 0; k < 4; k++) words.push(await agreed("eth_getStorageAt", [ADDR, "0x" + (CLIENT_SLOT + k).toString(16), st.tag]));
+    var table = decodeClients(words);
+    if (table.length !== CLIENTS || table.some(function (c) { return c > CLIENTS - 1; })) throw new Error("shape");
+    var ids = [1, Math.max(1, Math.ceil(revealed / 2)), revealed];
+    for (var j = 0; j < ids.length; j++) {
+      var one_ = Number(one(await agreed("eth_call", call(SEL.clientOf + word(ids[j]), st.tag))));
+      if (one_ !== table[ids[j] - 1]) throw new Error("the storage table does not match clientOf");
+    }
+    clientTable = table; clientsFor = String(st.revealed);
+    for (var id = 1; id <= revealed; id++) clientCache[id] = table[id - 1];
+  }
+
+  // ---------- the consensus mosaic ----------
+  var consensusFor = null;
+  // The rule's consensus is the truncated mean of the weights of the tokens it trusts, so the
+  // page works it out from the weights and the verdicts it already has. Asking the contract
+  // for it (consensusBandsQuadrant) costs about ten million gas a read.
+  async function loadConsensus(st) {
+    if (!artOk || !W || !clientTable || !verdictBytes || st.revealed === 0n || consensusFor === String(st.revealed)) return;
+    var frame = $("consensus");
+    try {
+      var kept = [];
+      for (var id = 1; id <= Number(st.revealed); id++) if (verdictBytes[id - 1] === 1) kept.push(W[clientTable[id - 1]]);
+      var mean = PORT.consensus(kept);
+      if (!mean) throw new Error("nothing trusted");
+      var bands = PORT.bandsQuadrant(mean);
+      if (!view || view.tag !== st.tag) return;
+      frame.textContent = "";
+      var img = document.createElement("img");
+      img.alt = "The consensus mosaic, drawn from the average of the weights of every token the rule trusts";
+      img.src = svgUrl(PORT.svg(bands, true, new Uint8Array(32), []));
+      frame.appendChild(img);
+      consensusFor = String(st.revealed);
+      setText($("consensus-cap"), "The mosaic drawn from the rule's consensus: the average of the weights of every token the rule " + (st.revealed < BigInt(MAX) ? "currently trusts, with " + plural(st.revealed, "token") + " revealed. It changes as tokens are revealed, and is final once all 100 are — which nobody is obliged to complete." : "trusts, with all 100 tokens revealed. It is final."));
+    } catch (e) {
+      if (!frame.querySelector("img")) frame.textContent = "";
+      if (!frame.querySelector("img")) frame.appendChild(el("p", "The consensus could not be confirmed by two different public nodes just now. The page will try again.", "note"));
+    }
+  }
+
+  // ---------- the verdicts ----------
+  async function loadVerdicts(st) {
+    if (!configured || st.revealed === 0n) { verdictBytes = null; return; }
+    if (verdictFor === String(st.revealed)) return;
+    var hex = await agreed("eth_call", call(SEL.verdicts, st.tag), 20000);
+    var b = abiBytes(hex);
+    if (b.length !== Number(st.revealed) || Array.prototype.some.call(b, function (x) { return x > 1; })) throw new Error("shape");
+    verdictBytes = b; verdictFor = String(st.revealed);
+    for (var id = 1; id <= MAX; id++) { delete G[id]; delete seedCache[id]; }   // a verdict may have changed: every image is drawn again, and no seed read before this reveal is reused
+  }
+
+  var refreshing = false;
+  async function refresh() {
+    if (!configured) return;
+    var my = ++seq, st;
+    refreshing = true;
+    try { st = await readState(); }
+    catch (e) {
+      refreshing = false;
+      if (my !== seq) return;
+      if (view) setText($("s-stale"), "Not updated since " + lastGood + ". Two different public nodes could not confirm the contract's state; the page will keep trying.");
+      else setText($("s-load"), "The contract's state could not be confirmed by two different public nodes. Check your connection; the page will keep trying.");
+      return;
+    }
+    refreshing = false;
+    if (my !== seq) return;
+    view = st; lastGood = clock(); setText($("s-stale"), "");
+    setText($("f-minted"), String(st.total));
+    setText($("f-revealed"), String(st.revealed));
+    setText($("f-price"), ethText(st.price));
+    setText($("f-left"), String(BigInt(MAX) - st.total));
+    try { await loadVerdicts(st); } catch (e) { if (my === seq) verdictFor = null; }
+    if (my !== seq) return;
+    var rejected = 0;
+    if (verdictBytes) { for (var i = 0; i < verdictBytes.length; i++) if (verdictBytes[i] === 0) rejected++; }
+    setText($("f-rejected"), verdictBytes ? String(rejected) + " of " + verdictBytes.length : "—");
+    try { await loadClients(st); } catch (e) { if (my === seq) clientsFor = null; }
+    if (my !== seq) return;
+    try { if (artOk) { await loadWeights(); if (W) artNote = ""; } }
+    catch (e) {                                              // the three refusals loadWeights can make, each said in its own words
+      var why = String((e && e.message) || "");
+      artNote = why === "the contract states other weights" ? "The collection names weights other than the ones this page was published with, so no mosaics are shown. Do not trust this page: check the contract on Etherscan."
+        : why === "the weights do not hash to the published value" ? "The weights this page was served do not hash to the published value, so no mosaics are shown. A public node may be answering wrongly; the page will try again."
+        : why === "the weight store is not the right size" ? "The weight store this page was served is not the right size, so no mosaics are shown. A public node may be answering wrongly; the page will try again."
+        : "The hundred clients' weights could not be confirmed just now, so no mosaics are shown. The page will try again.";
+    }
+    if (my !== seq) return;
+    want(); paint(); loadConsensus(st); buttons();
+  }
+
+  // ---------- wallet: found at Connect, chosen explicitly, pinned ----------
+  var provider = null, account = null, chainOk = false, announced = [], connecting = false, whoNote = "";
+  window.addEventListener("eip6963:announceProvider", function (e) {
+    try {
+      var d = e.detail; if (!d || !d.provider || typeof d.provider.request !== "function") return;
+      for (var i = 0; i < announced.length; i++) if (announced[i].provider === d.provider) return;
+      var name = String((d.info && d.info.name) || "").replace(/[^\x20-\x7e]/g, "").slice(0, 40) || "Wallet";
+      var rdns = String((d.info && d.info.rdns) || "").replace(/[^a-zA-Z0-9.\-]/g, "").slice(0, 60);
+      announced.push({ name: name, rdns: rdns, provider: d.provider });
+    } catch (err) {}
+  });
+  function clearStale() {
+    if (/^(wrong-chain|account-changed|wallet-unready):/.test(lastSig["s-mint"] || "")) render("s-mint", "", "", function () {}, false);
+    if (/^stale:/.test(lastSig["s-reveal"] || "")) render("s-reveal", "", "", function () {}, false);
+  }
+  function onAccounts(a) { account = Array.isArray(a) && isAddr(a[0]) ? a[0].toLowerCase() : null; clearStale(); buttons(); }
+  function onChain(c) { chainOk = isMain(c); clearStale(); buttons(); }
+  function onDisconnect() { account = null; chainOk = false; buttons(); }
+  function unpin() {
+    var p = provider; provider = null; account = null; chainOk = false;
+    if (p && typeof p.removeListener === "function") {
+      try { p.removeListener("accountsChanged", onAccounts); p.removeListener("chainChanged", onChain); p.removeListener("disconnect", onDisconnect); } catch (e) {}
+    }
+  }
+  function pin(p) {
+    if (provider) unpin();
+    provider = p;
+    if (typeof p.on === "function") { try { p.on("accountsChanged", onAccounts); p.on("chainChanged", onChain); p.on("disconnect", onDisconnect); } catch (e) {} }
+  }
+  function choose(cands) {
+    return new Promise(function (resolve) {
+      var dlg = $("dlg-wallet"), list = $("w-list"), picked = null;
+      list.textContent = "";
+      cands.forEach(function (c) {
+        var twin = cands.filter(function (o) { return o.name === c.name; }).length > 1;
+        var b = el("button", c.name + (twin && c.rdns ? " (" + c.rdns + ")" : ""), "ghost"); b.type = "button";
+        b.addEventListener("click", function () { picked = c; dlg.close(); });
+        list.appendChild(b);
+      });
+      dlg.addEventListener("close", function done() { dlg.removeEventListener("close", done); resolve(picked); });
+      dlg.showModal();
+    });
+  }
+  async function connect() {
+    if (connecting || !configured) return;
+    connecting = true; whoNote = ""; buttons();
+    try {
+      if (!provider) {
+        try { window.dispatchEvent(new Event("eip6963:requestProvider")); } catch (e) {}
+        var found = function () { return announced.length > 0 || (window.ethereum && typeof window.ethereum.request === "function"); };
+        for (var i = 0; i < 15 && !found(); i++) await sleep(200);
+        if (found()) await sleep(200);                       // give a second wallet the chance to announce itself
+        var cands = announced.length ? announced.slice() : (found() ? [{ name: "Browser wallet", provider: window.ethereum }] : []);
+        if (!cands.length) { whoNote = "No wallet was found yet. If you are inside a wallet app's browser, wait a moment and press Connect again."; return; }
+        var pick = cands.length === 1 ? cands[0] : await choose(cands);
+        if (!pick) return;
+        pin(pick.provider);
+      }
+      var p = provider, acc;
+      try { acc = await p.request({ method: "eth_requestAccounts" }); }
+      catch (e) { unpin(); whoNote = e && e.code === 4001 ? "The connection was declined in the wallet." : "The wallet did not connect. Unlock it and press Connect again."; return; }
+      if (p !== provider) return;
+      if (!Array.isArray(acc) || !isAddr(acc[0])) { unpin(); whoNote = "The wallet returned no account."; return; }
+      account = acc[0].toLowerCase();
+      var c = null; try { c = await withTimeout(p.request({ method: "eth_chainId" }), 8000); } catch (e) {}
+      if (!isMain(c)) {
+        try { await withTimeout(p.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x1" }] }), 60000); } catch (e) {}
+        try { c = await withTimeout(p.request({ method: "eth_chainId" }), 8000); } catch (e) { c = null; }
+      }
+      if (p === provider) chainOk = isMain(c);
+      clearStale();
+    } finally {
+      connecting = false; buttons();
+      if (!$("b-connect").disabled) $("b-connect").focus(); else if (!$("b-mint").disabled) $("b-mint").focus();
+    }
+  }
+
+  // ---------- mint: three outcomes, and a record that survives a reload ----------
+  var KEY = "byz:" + ADDR + ":pending", sentN = null, sentAt = 0, reorgN = null, errN = null, notAskedN = null, storeFailed = false;
+  var revealBusy = false, revealWait = false;
+  function priceText() { return view ? ethText(view.price) : "the price"; }
+  function txLine(hash) {
+    var p = el("p", "Transaction: "); p.appendChild(el("code", hash, "hash")); p.appendChild(document.createTextNode(" "));
+    var a = el("a", "View on Etherscan"); a.href = EXPLORER + "/tx/" + hash; a.target = "_blank"; a.rel = "noopener noreferrer"; p.appendChild(a);
+    return p;
+  }
+  var lastSig = {};
+  function render(boxId, cls, sig, build, announce) {
+    if (lastSig[boxId] === sig) return;
+    lastSig[boxId] = sig;
+    var box = $(boxId); box.className = "status" + (cls ? " " + cls : ""); box.textContent = "";
+    build(box);
+    if (announce) {
+      var said = Array.prototype.filter.call(box.querySelectorAll("p"), function (p) { return !p.querySelector("code"); }).map(function (p) { return p.textContent; }).join(" ");
+      $("live").textContent = ""; $("live").textContent = said;
+    }
+  }
+  // The way out of a panel that still holds a record. `stuck` says the note could not be cleared
+  // from storage, which would otherwise leave Mint off with nothing to press (H-5).
+  function forgetLine(stuck) {
+    var wrap = el("div", "", "row spread");
+    if (stuck) wrap.appendChild(el("p", "This browser would not let the page clear its note of this mint, in storage or by deleting it, so Mint stays off in this tab. Allow site data for this page, or close this tab; nothing more is owed on the mint above.", "note"));
+    var b = el("button", "Forget this mint…", "ghost"); b.type = "button"; b.id = "b-forget";
+    b.addEventListener("click", function () { $("dlg-forget").showModal(); $("g-no").focus(); });
+    wrap.appendChild(b);
+    return wrap;
+  }
+  function showMint(kind, rec, extra) {
+    extra = extra || {};
+    var simple = {
+      "checking": ["", "Checking the contract…"],
+      "unverified": ["warn", "The contract's state could not be confirmed by two different public nodes just now. No mint was sent. Try again in a moment."],
+      "soldout": ["warn", "All 100 tokens have been minted. No mint was sent."],
+      "closed": ["warn", "Minting is not open yet. No mint was sent."],
+      "wallet-unready": ["warn", "Your wallet did not answer. No mint was sent. Unlock it and try again."],
+      "wrong-chain": ["warn", "Your wallet is not on Ethereum mainnet. No mint was sent. Switch network and try again."],
+      "account-changed": ["warn", "The account in your wallet has changed. No mint was sent. Press Connect wallet again."],
+      "declined": ["warn", "You declined the request in your wallet. No mint was sent."],
+      "other-tab": ["warn", "Another tab of this page has a mint in progress. No mint was sent from this tab."],
+      "dismissed": ["warn", "The mint record was forgotten. Look at your wallet's activity before you mint again."],
+      "failed": ["bad", "Confirmed: this transaction failed and minted nothing. The payment was not taken; the gas fee was."],
+      "no-store": ["warn", "This browser is not letting this page remember a mint in progress, so it cannot protect you from paying twice. No mint was sent. Allow site data for this page, or mint from a browser that does."],
+      "clock": ["warn", "This device's clock is set to a date before this collection existed, and the note this page keeps of a mint in progress would not be accepted back. No mint was sent. Set the clock to the correct date and try again."]
+    };
+    if (kind === "sent") { sentN = rec.n; sentAt = Date.now(); }
+    if (kind === "unknown" && extra.why === "reorg") reorgN = rec.n;
+    if (kind === "unknown" && (extra.why === "wallet-error" || (extra.why === "no-hash" && flow.state.busy))) errN = rec.n;
+    if (kind === "unknown" && extra.why === "not-asked") notAskedN = rec.n;
+    if ((kind === "minted" || kind === "failed" || kind === "cleared" || (kind === "other-verdict" && extra.forgotten)) && $("dlg-forget").open) {
+      $("dlg-forget").close();
+      setTimeout(function () { if (!$("b-mint").disabled) $("b-mint").focus(); else if (!$("b-connect").disabled) $("b-connect").focus(); }, 0);
+    }
+    if (kind === "cleared") {
+      // The note this tab had adopted is no longer on record. Who wrote the tombstone cannot be
+      // told from here -- the tab that resolved the mint, or any page of this origin -- so the
+      // page says only what it knows and warns before a second payment.
+      render("s-mint", "warn", "cleared", function (box) { box.appendChild(el("p", "The mint this tab was watching is no longer on record in this browser. Another tab of this page may have resolved or forgotten it. Look at your wallet's activity, or at your address on Etherscan, before you mint again.")); }, false);
+      buttons(); return;
+    }
+    if (kind === "other-verdict") {                      // a verdict from somewhere other than THIS tab's own wallet: said plainly, believed by nothing
+      render("s-mint", "warn", "other:" + rec.n + ":" + extra.k + ":" + extra.src + ":" + !!extra.forgotten, function (box) {
+        var what = extra.k === "minted" ? "minted Byzantine #" + extra.id : "failed and minted nothing";
+        if (extra.src === "nodes") box.appendChild(el("p", "Two of the public nodes this page asks report that this transaction " + what + ". Your wallet has not confirmed that." + (extra.forgotten ? " The record has been forgotten as you asked, but check the transaction on Etherscan or in your wallet's activity before minting again." : " Check the transaction on Etherscan or in your wallet's activity before minting again.")));
+        else box.appendChild(el("p", "A note of a mint from " + rec.account + " was found in this browser's storage; this page did not send it. Your wallet reports that transaction " + what + "." + (extra.forgotten ? " The note has been forgotten as you asked." : " If that is yours, press Forget to clear the note.")));
+        box.appendChild(txLine(rec.hash));
+        if (!extra.forgotten) box.appendChild(forgetLine(false));
+        else if (extra.kept) box.appendChild(forgetLine(true));
+      }, true);
+      buttons(); return;
+    }
+    if (kind === "account-changed" || kind === "wrong-chain") { if (kind === "account-changed") account = null; else chainOk = false; }
+    if (simple[kind]) {
+      render("s-mint", simple[kind][0], kind + ":" + (rec ? rec.n : "") + ":" + !!extra.kept, function (box) {
+        box.appendChild(el("p", simple[kind][1]));
+        if (kind === "failed" && rec && rec.hash) box.appendChild(txLine(rec.hash));
+        if (extra.kept && rec) box.appendChild(forgetLine(true));
+      }, kind !== "checking");
+    } else if (kind === "approve") {
+      render("s-mint", "", "approve:" + rec.n, function (box) {
+        box.appendChild(el("p", "Approve the mint of one token for " + priceText() + " in your wallet. Check there that the payment goes to the contract address shown at the bottom of this page."));
+        if (!extra.saved || storeFailed) box.appendChild(el("p", "This browser is not saving data. Do not close or reload this page until the mint is confirmed."));
+      }, true);
+    } else if (kind === "minted") {
+      render("s-mint", "ok", "minted:" + rec.n + ":" + !!extra.kept, function (box) {
+        box.appendChild(el("p", "Confirmed: this transaction minted Byzantine #" + extra.id + " to " + rec.account + ". Wait a block or two, then press Reveal."));
+        box.appendChild(txLine(rec.hash));
+        if (extra.kept) box.appendChild(forgetLine(true));
+      }, true);
+      refresh(); settle(rec);
+    } else if (kind === "sent" || kind === "unknown") {
+      var fresh = rec.hash && sentN === rec.n && (kind === "sent" || extra.why === "waiting") && Date.now() - sentAt < 180000 && !(extra.owned || []).length && reorgN !== rec.n;
+      var owned = (extra.owned || []).join(",");
+      render("s-mint", "warn", (fresh ? "sent:" : "unknown:") + rec.n + ":" + (rec.hash || "") + ":" + owned + ":" + (errN === rec.n) + (notAskedN === rec.n) + storeFailed + (reorgN === rec.n) + (extra.why === "foreign") + !!extra.mine, function (box) {
+        if (fresh) box.appendChild(el("p", "Mint sent from " + rec.account + ". Waiting for it to be included. Do not mint again."));
+        else if (extra.why === "foreign" && extra.mine) box.appendChild(el("p", "Not confirmed. A mint you started in this tab is on record from " + rec.account + ", and this page cannot confirm the outcome itself after a reload. Minting from this tab is switched off until the note is cleared. Look for the transaction in your wallet's activity, or at that address on Etherscan; then press Forget to clear the note."));
+        else if (extra.why === "foreign") box.appendChild(el("p", "A note of a mint from " + rec.account + " was found in this browser's storage; this page did not send it, so it cannot confirm the outcome" + (rec.hash ? " on that account's behalf" : "") + ". Minting from this tab is switched off until the note is cleared. Look for the transaction in your wallet's activity, or at that address on Etherscan; then press Forget to clear the note."));
+        else if (rec.hash && reorgN === rec.n) box.appendChild(el("p", "Not confirmed. This mint from " + rec.account + " was confirmed earlier, but the nodes this page asks no longer confirm it. The block that held it may have been replaced by the network; if so, the transaction is usually included again within minutes. Do not mint again: you could pay twice. Check the transaction on Etherscan or in your wallet's activity."));
+        else if (rec.hash) box.appendChild(el("p", "Not confirmed. A mint was sent from " + rec.account + " and this page cannot yet confirm the result. Do not mint again: you could pay twice. Check the transaction on Etherscan or in your wallet's activity."));
+        else if (notAskedN === rec.n) box.appendChild(el("p", "No mint was sent from this tab: another tab of this page had a mint on record at the moment this one was about to ask your wallet, and that record has since gone. Your wallet was never asked. Look at your wallet's activity, or at your address on Etherscan, before you mint again."));
+        else if (errN === rec.n) box.appendChild(el("p", "Not confirmed. Your wallet did not return a transaction hash, so this page cannot tell whether a mint was sent from " + rec.account + ". Do not mint again until you have looked in your wallet's activity, or at your address on Etherscan, for a transaction to the Byzantine contract."));
+        else box.appendChild(el("p", "Not confirmed. A mint was started from " + rec.account + " in this browser, and this page cannot tell whether it was sent. If your wallet still shows a request waiting for approval, reject it. Do not mint again until you have looked in your wallet's activity, or at your address on Etherscan, for a transaction to the Byzantine contract."));
+        if (storeFailed) box.appendChild(el("p", "This browser is not saving data. Do not close or reload this page until the mint is confirmed."));
+        if (rec.hash) box.appendChild(txLine(rec.hash));
+        (extra.owned || []).forEach(function (id) { box.appendChild(el("p", "Since then " + rec.account + " has become the owner of Byzantine #" + id + ".")); });
+        if (!fresh) box.appendChild(forgetLine(false));
+      }, true);
+    }
+    buttons();
+  }
+  // After "Confirmed", keep looking for about six blocks. If the receipt disappears (the block was replaced), watch the mint again.
+  async function settle(rec) {
+    for (var i = 0; i < 6; i++) {
+      await sleep(15000);
+      if (flow.state.rec || flow.state.busy) return;
+      var w = null, p = provider;
+      try {
+        if (p && isMain(await withTimeout(p.request({ method: "eth_chainId" }), 8000))) {
+          var r = await withTimeout(p.request({ method: "eth_getTransactionReceipt", params: [rec.hash] }), 15000);
+          if (isMain(await withTimeout(p.request({ method: "eth_chainId" }), 8000))) w = MONEY.judge(r, rec.hash, rec.account, ADDR);
+        }
+      } catch (e) { w = null; }
+      if (w && w.k === "minted") continue;
+      var raw = []; try { raw = await nodeReceipts(rec.hash); } catch (e) {}
+      var none = 0, minted = 0, failed = 0;
+      raw.forEach(function (x) { var v = MONEY.judge(x, rec.hash, rec.account, ADDR); if (v.k === "none") none++; else if (v.k === "minted") minted++; else if (v.k === "failed") failed++; });
+      if (minted === 0 && ((w && w.k === "failed") || failed >= 2 || ((!w || w.k === "none") && none >= 2))) {
+        if (!flow.state.rec && !flow.state.busy) { flow.reopen(rec); buttons(); }
+        return;
+      }
+    }
+  }
+  var flow = MONEY.createFlow({
+    addr: ADDR, price: PRICE,
+    provider: function () { return provider; },
+    account: function () { return account; },
+    readState: readState, nodeReceipts: nodeReceipts, ownedSince: ownedSince,
+    store: {
+      get: function () { return localStorage.getItem(KEY); },
+      set: function (t) { var ok = false; try { localStorage.setItem(KEY, t); ok = localStorage.getItem(KEY) === t; } catch (e) {} storeFailed = !ok; return ok; },
+      del: function () { localStorage.removeItem(KEY); }
+    },
+    mine: {                                              // which record this TAB asked the wallet for. sessionStorage is per tab, not per document: a page of this origin the tab navigates to can read and write it, so this decides wording only -- money.js retires nothing on its word
+      get: function () { return sessionStorage.getItem(KEY + ":mine"); },
+      set: function (n) { try { sessionStorage.setItem(KEY + ":mine", n); } catch (e) {} },
+      clear: function () { try { sessionStorage.removeItem(KEY + ":mine"); } catch (e) {} }
+    },
+    lock: function () {                                  // resolves to a release function, or to null while another tab of this browser holds the lock
+      return new Promise(function (resolve) {
+        var none = function () {}, L = null;
+        try { L = navigator.locks; } catch (e) {}
+        if (!L || typeof L.request !== "function") { resolve(none); return; }     // no Web Locks: the stored record and the 50 ms look are the guard
+        try {
+          L.request(KEY, { ifAvailable: true }, function (l) {
+            if (!l) { resolve(null); return; }
+            return new Promise(function (done) { resolve(done); });               // held until mint() calls the release function, or the tab closes
+          }).then(null, function () { resolve(none); });
+        } catch (e) { resolve(none); }
+      });
+    },
+    ui: { show: showMint },
+    now: function () { return Date.now(); },
+    random16: function () { var a = new Uint8Array(8); crypto.getRandomValues(a); return Array.prototype.map.call(a, function (x) { return x.toString(16).padStart(2, "0"); }).join(""); },
+    sleep: sleep, withTimeout: withTimeout
+  });
+
+  function buttons() {
+    var ready = !!view, has = !!account, rec = flow.state.rec;
+    var soldOut = ready && view.total >= BigInt(MAX), closed = ready && view.revealed < BigInt(FOUNDERS);
+    var waiting = ready ? view.total - view.revealed : 0n;
+    setText($("b-connect"), connecting ? "Connecting…" : has ? "Wallet connected" : "Connect wallet");
+    $("b-connect").disabled = connecting || !configured || (has && chainOk);
+    setText($("b-mint"), soldOut ? "Sold out" : ready ? "Mint for " + priceText() : "Mint");
+    var why = !configured ? "This page is not pointed at a deployed collection."
+      : rec ? "Mint is switched off until the earlier mint shown below is resolved."
+      : !ready ? "Mint is off until the contract has been read."
+      : soldOut ? "All 100 tokens have been minted."
+      : closed ? "Minting opens once the 20 founder tokens are revealed."
+      : !has ? "Connect a wallet to mint."
+      : !chainOk ? "Switch your wallet to Ethereum mainnet to mint."
+      : flow.state.busy ? "A mint is in progress. Look at your wallet."
+      : revealBusy ? "A reveal is being prepared. Look at your wallet." : "";
+    $("b-mint").disabled = why !== "";
+    setText($("s-why"), why);
+    setText($("b-reveal"), waiting > 0n ? "Reveal " + plural(waiting, "waiting token") : "Reveal waiting tokens");
+    $("b-reveal").disabled = !configured || !ready || !has || !chainOk || waiting === 0n || revealBusy || revealWait || flow.state.busy || !!flow.state.rec;   // never offer a second transaction while a mint's outcome is unknown
+    setText($("who"), has ? "Connected: " + account + (chainOk ? "" : ". Wrong network: switch your wallet to Ethereum mainnet, then press Connect wallet.") : whoNote);
+  }
+  function mintClick() {
+    if (flow.state.busy || flow.state.rec || revealBusy) return;
+    ++seq;
+    flow.mint().then(buttons, buttons);
+    buttons();
+  }
+
+  // ---------- reveal ----------
+  function judgeReveal(r, hash) {
+    try {
+      if (r === null || r === undefined) return { k: "none" };
+      if (typeof r !== "object" || !isHash(r.transactionHash) || r.transactionHash.toLowerCase() !== hash) return { k: "odd" };
+      if (typeof r.blockNumber !== "string" || !/^0x[0-9a-fA-F]{1,16}$/.test(r.blockNumber)) return { k: "odd" };
+      var st = MONEY.statusOf(r.status), block = r.blockNumber.toLowerCase().replace(/^0x0+(?=.)/, "0x");
+      if (st === "bad") return { k: "failed", block: block, n: 0, m: 0 };
+      if (st !== "ok" || !Array.isArray(r.logs)) return { k: "odd" };
+      var n = 0, m = 0;
+      r.logs.forEach(function (l) {
+        if (!l || typeof l !== "object" || !isAddr(l.address) || l.address.toLowerCase() !== ADDR.toLowerCase()) return;
+        if (!Array.isArray(l.topics) || !isHash(l.topics[0])) return;
+        var t = l.topics[0].toLowerCase(); if (t === T_REVEALED) n++; else if (t === T_REANCHORED) m++;
+      });
+      return { k: "ok", block: block, n: n, m: m };
+    } catch (e) { return { k: "odd" }; }
+  }
+  async function revealResult(p, hash) {
+    var nulls = 0;
+    for (var i = 0; i < 80; i++) {                         // about ten minutes
+      await sleep(i < 30 ? 4000 : 10000);
+      var w = null;
+      try {
+        if (isMain(await withTimeout(p.request({ method: "eth_chainId" }), 8000))) {
+          var r = await withTimeout(p.request({ method: "eth_getTransactionReceipt", params: [hash] }), 15000);
+          if (isMain(await withTimeout(p.request({ method: "eth_chainId" }), 8000))) w = judgeReveal(r, hash);
+        }
+      } catch (e) { w = null; }
+      if (w && (w.k === "ok" || w.k === "failed")) return w;
+      nulls = w && w.k === "none" ? nulls + 1 : 0;
+      if (w && w.k === "none" && nulls < 5) continue;
+      var raw = []; try { raw = await nodeReceipts(hash); } catch (e) {}
+      var seen = {};
+      for (var k = 0; k < raw.length; k++) {
+        var v = judgeReveal(raw[k], hash); if (v.k !== "ok" && v.k !== "failed") continue;
+        var key = v.k + ":" + v.n + ":" + v.m + ":" + v.block; seen[key] = (seen[key] || 0) + 1;
+        if (seen[key] >= 2) return v;
+      }
+    }
+    return { k: "unknown" };
+  }
+  function sayReveal(cls, text, hash, pre) {
+    render("s-reveal", cls, (pre || "") + text + (hash || ""), function (box) { box.appendChild(el("p", text)); if (hash) box.appendChild(txLine(hash)); }, false);
+  }
+  async function reveal() {
+    if (revealBusy || revealWait || flow.state.busy || !configured) return;
+    var p = provider, acct = account;                      // locals only from here on
+    if (!p || !acct) return;
+    ++seq; revealBusy = true; buttons();
+    try {
+      sayReveal("", "Checking the contract…");
+      var st, anchor;
+      try {
+        st = await readState();
+        if (st.total > st.revealed) anchor = one(await read("eth_call", call(SEL.anchorOf + word(st.revealed + 1n), st.tag)));
+      } catch (e) { sayReveal("warn", "The contract's state could not be confirmed by two different public nodes just now. No reveal was sent. Try again in a moment."); return; }
+      var waiting = st.total - st.revealed;
+      if (waiting === 0n) { sayReveal("", "Nothing is waiting. Every minted token is revealed."); return; }
+      if (BigInt(st.tag) < anchor + 1n) { sayReveal("warn", "Too soon: the block that fixes the next token's client has not been mined yet. No reveal was sent. Try again in about 15 seconds."); return; }
+      var c, a;
+      try { c = await withTimeout(p.request({ method: "eth_chainId" }), 8000); a = await withTimeout(p.request({ method: "eth_accounts" }), 8000); }
+      catch (e) { sayReveal("warn", "Your wallet did not answer. No reveal was sent. Unlock it and try again.", null, "stale:"); return; }
+      if (!isMain(c)) { chainOk = false; sayReveal("warn", "Your wallet is not on Ethereum mainnet. No reveal was sent.", null, "stale:"); return; }
+      if (!Array.isArray(a) || !isAddr(a[0]) || a[0].toLowerCase() !== acct) { account = null; sayReveal("warn", "The account in your wallet has changed. No reveal was sent. Press Connect wallet again.", null, "stale:"); return; }
+      // room for tokens that others may mint, and become ready, while this reveal waits
+      var room = BigInt(MAX) - st.total, gas = 300000n + 80000n * (waiting + (room < 10n ? room : 10n));
+      sayReveal("", "Approve the reveal in your wallet. It costs gas only.");
+      var hash;
+      try { hash = await p.request({ method: "eth_sendTransaction", params: [{ from: acct, to: ADDR, data: SEL.reveal, gas: "0x" + gas.toString(16) }] }); }
+      catch (e) {
+        if (e && e.code === 4001) sayReveal("warn", "You declined the request in your wallet. No reveal was sent.");
+        else sayReveal("warn", "The reveal may or may not have been sent. Revealing again is harmless but costs gas.");
+        return;
+      }
+      if (!isHash(hash)) { sayReveal("warn", "The reveal may or may not have been sent. Revealing again is harmless but costs gas."); return; }
+      hash = hash.toLowerCase();
+      sayReveal("", "Reveal sent. Waiting for it to be included in a block.", hash);
+      revealWait = true; revealBusy = false; buttons();    // Mint is usable again while the reveal is awaited
+      var v = await revealResult(p, hash);
+      if (v.k === "failed") sayReveal("bad", "The reveal failed; only the gas fee was spent. It is safe to try again.", hash);
+      else if (v.k === "unknown") sayReveal("warn", "Not confirmed. The reveal may or may not have been included. Revealing again is harmless but costs gas.", hash);
+      else if (v.n > 0) sayReveal("ok", "Revealed " + plural(v.n, "token") + ". A reveal can change which tokens the rule trusts, so other mosaics on this page may change too.", hash);
+      else if (v.m > 0) sayReveal("warn", "No token could be revealed. " + plural(v.m, "token") + " had waited longer than about 27 hours and " + (v.m === 1 ? "was" : "were") + " given a new block; " + (v.m === 1 ? "it" : "they") + " will get a different client. Press Reveal again after two blocks.", hash);
+      else sayReveal("warn", "This transaction revealed nothing: either nothing was ready yet, or someone else revealed first.", hash);
+    } finally { revealBusy = false; revealWait = false; buttons(); refresh(); }
+  }
+
+  // ---------- one token ----------
+  var showing = 0, verifying = false;
+  function fillDialog(id) {
+    var frame = $("d-frame"); frame.textContent = "";
+    if (G[id]) {
+      var img = document.createElement("img");
+      img.alt = "The mosaic of Byzantine number " + id;
+      img.src = svgUrl(G[id]); frame.appendChild(img);
+    } else {
+      frame.appendChild(el("span", view && id <= Number(view.revealed)
+        ? (artNote || "This mosaic is still being read.")
+        : "Minted, and waiting to be revealed. It has no client and no mosaic yet.", "note"));
+    }
+    var v = verdictOf(id);
+    setText($("d-client"), view && id > Number(view.revealed) ? "not fixed yet" : clientCache[id] === undefined ? "…" : String(clientCache[id]));
+    var open = !view || view.revealed < BigInt(MAX);        // with all 100 revealed the verdict IS final: stop saying otherwise
+    setText($("d-verdict"), view && id > Number(view.revealed) ? "not revealed yet"
+      : v === null ? "…" : (v ? "Trusted" : "Rejected") + (open ? " — not final until all 100 tokens are revealed, which nobody is obliged to complete" : " — final: all 100 tokens are revealed"));
+    $("d-verify").disabled = !configured || !G[id] || verifying;
+  }
+  async function onCell(ev) {
+    var id = Number(ev.currentTarget.dataset.id); showing = id; verifying = false;
+    $("d-title").textContent = "Byzantine #" + id;
+    render("d-check", "", "", function () {}, false);
+    wanted[id] = true; want();
+    fillDialog(id);
+    $("d-owner").textContent = "…"; $("d-seed").textContent = "…";
+    $("d-link").href = EXPLORER + "/nft/" + ADDR + "/" + id;
+    $("dlg").showModal();
+    if (!configured) { setText($("d-owner"), "—"); setText($("d-seed"), "—"); return; }
+    try {
+      var o = await read("eth_call", call(SEL.ownerOf + word(id)));
+      if (o.length !== 66 || !/^0x0{24}/.test(o)) throw new Error("shape");
+      var owner = "0x" + o.slice(26);
+      if (showing === id) setText($("d-owner"), owner + (account && owner === account ? " (you)" : ""));
+    } catch (e) { if (showing === id) setText($("d-owner"), "could not be confirmed just now"); }
+    try {
+      var seed = await seedOf(id);
+      var waiting = !view || BigInt(id) > view.revealed;     // only a token this page has not seen revealed can honestly be called unfixed
+      if (showing === id) setText($("d-seed"), /^0x0+$/.test(seed) ? (waiting ? "not fixed yet" : "could not be confirmed just now") : seed);
+    } catch (e) { if (showing === id) setText($("d-seed"), "could not be confirmed just now"); }
+    if (showing === id) fillDialog(id);
+  }
+  // Read the contract's OWN image for this token and compare it with the one drawn here.
+  // One such read costs up to 11.9 million gas, so it happens only when asked for.
+  async function verify() {
+    var id = showing;
+    if (!configured || verifying || !G[id]) return;
+    verifying = true; $("d-verify").disabled = true;
+    render("d-check", "", "checking:" + id, function (box) { box.appendChild(el("p", "Asking the contract to draw token " + id + " itself. This is the heaviest read in the collection and can take a few seconds.")); }, false);
+    try {
+      var tag = view ? view.tag : "latest";                  // the block the image on screen was drawn from: a reveal landing mid-check must not look like a wrong drawing
+      var hex = await agreed("eth_call", [{ to: ADDR, data: SEL.tokenURI + word(id), gas: URI_GAS }, tag], 30000);
+      var uri = abiText(hex);
+      var want = PORT.tokenUri(id, true, G[id], clientCache[id], verdictOf(id), b64);
+      if (showing !== id) return;
+      if (uri === want) {
+        render("d-check", "ok", "same:" + id, function (box) {
+          box.appendChild(el("p", "The contract returned exactly the metadata and image shown here, " + uri.length + " characters, byte for byte."));
+        }, true);
+      } else {
+        var moved = false;                                   // before accusing the contract, make sure the collection did not move under the check
+        try { var now = await readState(); moved = now.revealed !== (view ? view.revealed : now.revealed); } catch (e2) { moved = true; }
+        if (showing !== id) return;
+        if (moved) {
+          render("d-check", "warn", "moved:" + id, function (box) {
+            box.appendChild(el("p", "Another token was revealed while this check was running, so the contract's answer and the image on screen are from different moments. The page is reading the collection again; open the token once more to check it."));
+          }, false);
+        } else render("d-check", "bad", "differs:" + id, function (box) {
+          box.appendChild(el("p", "The contract's answer is NOT the image shown here. Trust the contract, not this page. Please report it: the address is at the bottom of the page."));
+        }, true);
+      }
+    } catch (e) {
+      if (showing !== id) return;
+      render("d-check", "warn", "nocheck:" + id, function (box) {
+        box.appendChild(el("p", "Two different public nodes did not both run that read. It needs about 11.9 million gas, which some endpoints refuse. Nothing is wrong with the token; the check simply could not be made here."));
+      }, false);
+    } finally { verifying = false; if (showing === id) fillDialog(id); }
+  }
+
+  // ---------- light or dark: follows the device unless the visitor chooses ----------
+  var THEME = "byz:theme", root = document.documentElement;
+  function isDark() { var t = root.getAttribute("data-theme"); return t ? t === "dark" : !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches); }
+  function themeLabel() { setText($("b-theme"), isDark() ? "Light mode" : "Dark mode"); }
+  try { var saved = localStorage.getItem(THEME); if (saved === "light" || saved === "dark") root.setAttribute("data-theme", saved); } catch (e) {}
+  themeLabel();
+  $("b-theme").addEventListener("click", function () {
+    var next = isDark() ? "light" : "dark";
+    root.setAttribute("data-theme", next); themeLabel();
+    try { localStorage.setItem(THEME, next); } catch (e) {}
+  });
+
+  // ---------- start ----------
+  var link = $("a-contract");
+  if (configured) { link.href = EXPLORER + "/address/" + ADDR; link.textContent = ADDR; }
+  else { link.removeAttribute("href"); link.textContent = "not deployed yet"; }
+  setText($("f-nodes"), "The nodes this page reads from: " + RPCS.map(function (u) { return u.replace(/^https:\/\//, "").split("/")[0]; }).join(", ") + ". An answer is used only when two different ones agree.");
+  $("d-close").addEventListener("click", function () { $("dlg").close(); });
+  $("dlg").addEventListener("click", function (e) { if (e.target === $("dlg")) $("dlg").close(); });
+  $("d-verify").addEventListener("click", verify);
+  $("w-cancel").addEventListener("click", function () { $("dlg-wallet").close(); });
+  $("g-no").addEventListener("click", function () { $("dlg-forget").close(); });
+  $("g-yes").addEventListener("click", function () {
+    $("dlg-forget").close();
+    if (!flow.state.rec || flow.state.busy) return;
+    render("s-mint", "warn", "forgetting", function (box) { box.appendChild(el("p", "Looking once more before forgetting…")); }, false);
+    var after = function () { buttons(); if (!$("b-mint").disabled) $("b-mint").focus(); else if (!$("b-connect").disabled) $("b-connect").focus(); };
+    flow.dismiss().then(after, after);
+  });
+  $("b-connect").addEventListener("click", connect);
+  $("b-mint").addEventListener("click", mintClick);
+  $("b-reveal").addEventListener("click", reveal);
+  window.addEventListener("storage", function (e) { if (e.key === KEY || e.key === null) { flow.load(); buttons(); } });
+  window.addEventListener("beforeunload", function (e) { if (flow.state.rec) { e.preventDefault(); e.returnValue = ""; } });
+  window.addEventListener("pageshow", function (e) { if (e.persisted) { flow.load(); refresh(); } });
+  buildGrid();
+  if (configured) flow.load();
+  buttons();
+  if (configured) { refresh(); setInterval(function () { if (!document.hidden && !flow.state.busy && !revealBusy && !refreshing) refresh(); }, 45000); }
+  else setText($("s-load"), "No collection is configured, so nothing was read.");
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+{
+  "name": "byzantine-nft",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "compile": "hardhat compile",
+    "test": "node scripts/test-all.js",
+    "gas": "hardhat run scripts/measure-uri-gas.js",
+    "site": "python3 website/source/build.py",
+    "site:test": "node website/test/t_port.js && node website/test/t_money.js && node website/test/t_inline.js",
+    "deploy:sepolia": "hardhat run scripts/deploy.js --network sepolia"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox": "5.0.0",
+    "@openzeppelin/contracts": "5.6.1",
+    "dotenv": "16.6.1",
+    "hardhat": "2.29.2"
+  }
+}

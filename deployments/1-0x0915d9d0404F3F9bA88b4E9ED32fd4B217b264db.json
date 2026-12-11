@@ -1,0 +1,26 @@
+{
+  "network": "mainnet",
+  "chainId": "1",
+  "address": "0x0915d9d0404F3F9bA88b4E9ED32fd4B217b264db",
+  "deployer": "0x98B3BdB29D4255C233c167A203AFAC99c5906F9d",
+  "nonce": 0,
+  "founder": "0x0ac996f181c83e9900FCD72D62040eF16F8f848d",
+  "priceWei": "100000000000000000",
+  "weightsSha256": "0x5bd2e17cdecaa0dd823ecc110d891d41746f8d8f49b1f61909e2c4606c3592fb",
+  "attempts": [
+    {
+      "transaction": "0x1fcbf37187e04d718d115a18b99f3189422ce50d792973d18d647835471ca212",
+      "founder": "0x0ac996f181c83e9900FCD72D62040eF16F8f848d",
+      "priceWei": "100000000000000000"
+    },
+    {
+      "transaction": "0x4461182b79847833e085b48444c2c60a4585c03cfa924738a6e53c8b3ba7b204",
+      "founder": "0x0ac996f181c83e9900FCD72D62040eF16F8f848d",
+      "priceWei": "100000000000000000"
+    }
+  ],
+  "status": "deployed",
+  "minedTransaction": "0x4461182b79847833e085b48444c2c60a4585c03cfa924738a6e53c8b3ba7b204",
+  "gasUsed": "7974526",
+  "weightStore": "0x14f2d70F87ff4c7c7Fc74Fa59E8Bb1BC97C8E6E9"
+}

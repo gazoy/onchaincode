@@ -1,0 +1,13 @@
+node_modules
+.env
+.env.*
+!.env.example
+*.key
+cache
+artifacts
+typechain-types
+coverage
+coverage.json
+__pycache__/
+*.pyc
+.venv/

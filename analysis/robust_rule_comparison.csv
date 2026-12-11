@@ -1,0 +1,8 @@
+method,L2_to_loyal_mean,mean_abs_diff,loyal_excluded,sign-flip,noise,label-flip,small-shift,poisoned_excluded
+Mean (no defence),14.62,1.054,,,,,,
+Coordinate-wise median,13.415,0.922,,,,,,
+Trimmed mean (20 per side),9.104,0.629,,,,,,
+Krum (f = 20),62.854,4.233,79.0,5.0,5.0,5.0,5.0,20.0
+"Multi-Krum (f = 20, m = 80)",2.873,0.196,2.0,5.0,5.0,5.0,3.0,18.0
+"Deployed rule, 6 MAD",8.487,0.61,0.0,5.0,5.0,3.0,0.0,13.0
+"Deployed rule, 3 MAD",6.533,0.479,0.0,5.0,5.0,5.0,3.0,18.0

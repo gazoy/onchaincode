@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-__SCRIPT_HASH__'; style-src 'sha256-__STYLE_HASH__'; img-src data:; connect-src __CONNECT_SRC__; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Byzantine — 100 mosaics drawn on-chain by a Byzantine-robust rule</title>
+<meta name="description" content="One hundred mosaics, each drawn on Ethereum from the weights one client submitted in a federated-learning round. Twenty clients were poisoned. The contract decides which tokens to trust.">
+<!-- Nine tiles of the collection's own palette on its trusted ground, one of them tarnished.
+     Inline as a data: URI, not a file: the policy allows img-src data: and nothing else, so a
+     favicon.ico beside the page would be refused by the browser -- and the origin holds one
+     file by design. No second request either. -->
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' fill='%23120e0b'/><rect x='1' y='1' width='4' height='4' fill='%23d9aa2b'/><rect x='6' y='1' width='4' height='4' fill='%231c3f95'/><rect x='11' y='1' width='4' height='4' fill='%23d9aa2b'/><rect x='1' y='6' width='4' height='4' fill='%23efe5cc'/><rect x='6' y='6' width='4' height='4' fill='%23d9aa2b'/><rect x='11' y='6' width='4' height='4' fill='%238f1d21'/><rect x='1' y='11' width='4' height='4' fill='%23d9aa2b'/><rect x='6' y='11' width='4' height='4' fill='%239a917f'/><rect x='11' y='11' width='4' height='4' fill='%2317694f'/></svg>">
+<style>
+:root { color-scheme: light dark; --bg:#f5f1e8; --fg:#1d1815; --dim:#5d564c; --line:#d8d0c0; --card:#fbf8f2; --gold:#866414; --warn:#7a4a12; --bad:#8f1d21; --ok:#17694f; --focus:#1d4ed8; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#120e0b; --fg:#ece4d4; --dim:#a79e8d; --line:#2e2822; --card:#181410; --gold:#d9aa2b; --warn:#d9a44a; --bad:#d98a74; --ok:#6fbf9b; --focus:#8ab4ff; } }
+:root[data-theme="dark"] { --bg:#120e0b; --fg:#ece4d4; --dim:#a79e8d; --line:#2e2822; --card:#181410; --gold:#d9aa2b; --warn:#d9a44a; --bad:#d98a74; --ok:#6fbf9b; --focus:#8ab4ff; }
+* { box-sizing:border-box; }
+html { -webkit-text-size-adjust:100%; }
+body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.6 Georgia,"Times New Roman",serif; }
+main, header, footer { max-width:60rem; margin:0 auto; padding:0 1.1rem; }
+header { padding-top:2.4rem; }
+h1 { font-size:2.1rem; line-height:1.15; margin:0 0 .4rem; letter-spacing:.01em; }
+h2 { font-size:1.35rem; margin:2.4rem 0 .6rem; }
+h3 { font-size:1.05rem; margin:1.4rem 0 .3rem; }
+p { margin:.6rem 0; }
+a { color:var(--gold); }
+.dead { margin:0; padding:.8rem 1.1rem; background:var(--bad); color:#fff; font-weight:bold; }
+.skip { position:absolute; left:-9999px; }
+.skip:focus { position:static; display:inline-block; margin:.6rem 1.1rem 0; }
+.lede { font-size:1.12rem; color:var(--fg); }
+.dim { color:var(--dim); }
+.mono { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:.86em; overflow-wrap:anywhere; }
+.row { display:flex; flex-wrap:wrap; gap:.6rem; align-items:center; }
+.row.spread { justify-content:space-between; }
+.flat { margin-top:0; margin-bottom:0; }
+.bar { display:flex; flex-wrap:wrap; gap:1.4rem; margin:1.2rem 0; padding:.9rem 1.1rem; background:var(--card); border:1px solid var(--line); border-radius:.5rem; }
+.bar div { min-width:7.5rem; }
+.bar b { display:block; font-size:1.3rem; font-weight:normal; }
+.bar span { color:var(--dim); font-size:.84rem; text-transform:uppercase; letter-spacing:.08em; }
+button { font:inherit; font-size:.95rem; padding:.55rem 1rem; border-radius:.4rem; border:1px solid var(--fg); background:var(--fg); color:var(--bg); cursor:pointer; }
+button.ghost { background:transparent; color:var(--fg); }
+button:disabled { opacity:.45; cursor:default; }
+button:focus-visible, a:focus-visible, .cell:focus-visible { outline:3px solid var(--focus); outline-offset:2px; }
+.panel { margin:1.4rem 0; padding:1.1rem; background:var(--card); border:1px solid var(--line); border-radius:.5rem; }
+.status { margin:.8rem 0 0; padding:.7rem .9rem; border-left:4px solid var(--line); background:var(--bg); border-radius:.2rem; }
+.status:empty { display:none; }
+.status.warn { border-left-color:var(--warn); }
+.status.bad { border-left-color:var(--bad); }
+.status.ok { border-left-color:var(--ok); }
+.status p { margin:.3rem 0; }
+.status .hash { font-size:.8em; }
+.grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(7.2rem,1fr)); gap:.5rem; margin:1rem 0; padding:0; list-style:none; }
+.cell { position:relative; aspect-ratio:1; padding:0; border:1px solid var(--line); border-radius:.3rem; background:var(--card); color:var(--dim); overflow:hidden; display:block; }
+.cell img { display:block; width:100%; height:100%; }
+.cell .n { position:absolute; left:.25rem; bottom:.15rem; font-size:.72rem; color:var(--dim); background:var(--card); padding:0 .25rem; border-radius:.2rem; }
+.cell .tag { display:block; padding:1.6rem .3rem 0; font-size:.72rem; line-height:1.3; text-align:center; }
+.cell.unminted { opacity:.6; }
+.cell.rejected { border-color:var(--bad); }
+figure { margin:1.2rem 0; }
+figure img { width:100%; max-width:26rem; display:block; border:1px solid var(--line); border-radius:.3rem; }
+figcaption { color:var(--dim); font-size:.9rem; margin-top:.4rem; }
+dialog { max-width:30rem; width:calc(100% - 2rem); border:1px solid var(--line); border-radius:.5rem; background:var(--card); color:var(--fg); padding:1.1rem; }
+dialog::backdrop { background:rgba(0,0,0,.55); }
+dialog h3 { margin-top:0; }
+dialog .frame { min-height:8rem; display:flex; align-items:center; justify-content:center; }
+dialog .frame img { width:100%; border:1px solid var(--line); border-radius:.3rem; }
+dl.kv { display:grid; grid-template-columns:auto 1fr; gap:.2rem .7rem; margin:.8rem 0; font-size:.92rem; }
+dl.kv dt { color:var(--dim); }
+dl.kv dd { margin:0; overflow-wrap:anywhere; }
+table { border-collapse:collapse; width:100%; font-size:.93rem; margin:.8rem 0; }
+th, td { text-align:left; padding:.4rem .5rem; border-bottom:1px solid var(--line); vertical-align:top; }
+ol.steps li { margin:.4rem 0; }
+.sr { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0; }
+footer { margin:3rem 0 2.5rem; padding-top:1.2rem; border-top:1px solid var(--line); color:var(--dim); font-size:.92rem; }
+.note { color:var(--dim); font-size:.9rem; }
+</style>
+</head>
+<body>
+<a class="skip" href="#h-mint">Skip to minting and the hundred tokens</a>
+<p id="dead" class="dead">This page’s script has not run, so nothing here has been read from the chain. Do not mint from this page: reload it, and if this message stays, do not use it.</p>
+<header>
+  <div class="row spread">
+    <p class="dim mono flat">A fully on-chain artwork</p>
+    <button type="button" id="b-theme" class="ghost">Dark mode</button>
+  </div>
+  <h1>Byzantine</h1>
+  <p class="lede">One hundred mosaics, each drawn by a small neural network that lives in an Ethereum contract. The networks are not alike: each token holds the weights one client submitted in a single round of federated learning, and twenty of those hundred clients submitted poisoned weights. The contract is never told which. Its own robust aggregation rule decides, on-chain, which tokens to trust — and a token the rule rejects is drawn tarnished, with tiles missing.</p>
+  <p id="s-config" class="status"></p>
+</header>
+
+<main>
+  <div class="bar" id="facts">
+    <div><span>Minted</span><b id="f-minted">—</b></div>
+    <div><span>Revealed</span><b id="f-revealed">—</b></div>
+    <div><span>Price</span><b id="f-price">—</b></div>
+    <div><span>Left</span><b id="f-left">—</b></div>
+    <div><span>Rejected now</span><b id="f-rejected">—</b></div>
+  </div>
+  <p id="s-stale" class="status"></p>
+
+  <section class="panel" aria-labelledby="h-mint">
+    <h2 id="h-mint" class="flat">Mint</h2>
+    <div class="row">
+      <button type="button" id="b-connect">Connect wallet</button>
+      <button type="button" id="b-mint" aria-describedby="s-why" disabled>Mint</button>
+      <button type="button" id="b-reveal" class="ghost" disabled>Reveal waiting tokens</button>
+    </div>
+    <p class="note" id="who"></p>
+    <p class="note" id="s-why"></p>
+    <div id="s-mint" class="status"></div>
+    <div id="s-reveal" class="status"></div>
+    <ol class="steps">
+      <li>A new token has no client and no image yet. Which of the hundred clients it holds is fixed by the hash of a block mined after the mint, from the clients not yet taken, so nobody chooses it. It is not hidden, though: the odds are public and move during the mint, and the last tokens' clients can be worked out before they are minted. <a href="#h-fair">Fairness, and its limits</a> says how.</li>
+      <li>After a block or two, press <b>Reveal</b>. Anyone may reveal, for any token, and it costs only gas. Do it within a day: a token that nobody reveals for about 27 hours is given a new block and a different client.</li>
+      <li>The rule runs over the tokens revealed so far, so a token's verdict — and its image — can change each time another token is revealed. No verdict is final until all 100 are revealed, and nothing obliges anyone to mint the rest: the tokens stay mintable with no end date, so a verdict can stay open for ever.</li>
+    </ol>
+    <p class="note">The price and the founder's twenty tokens were fixed when the contract was deployed and cannot be changed. The owner can withdraw what the mints pay and hand ownership to someone else, and nothing else. The owner can also mint, like anyone else, and gets that payment back.</p>
+  </section>
+
+  <h2 id="h-tokens">The hundred</h2>
+  <p id="s-load" class="note">Reading the contract…</p>
+  <ul class="grid" id="grid"></ul>
+  <p class="note">Every image on this page is drawn in your browser, by the contract's own rule, from the hundred clients' weights — and those weights are checked against the SHA-256 written into this page, so no node can change them without the page refusing to draw at all. What is read from the chain rather than hashed — how many tokens exist, which client each one holds, which ones the rule rejects — is asked of two different public nodes and compared, which defeats one node lying but not several agreeing. The contract draws the same image itself, and that is the check that proves it: open a token and press “Check against the chain”.</p>
+
+  <section aria-labelledby="h-consensus">
+    <h2 id="h-consensus">What the trusted tokens agree on</h2>
+    <figure>
+      <div id="consensus" class="frame"><p class="note">Drawing the consensus from the contract's weights…</p></div>
+      <figcaption id="consensus-cap">The mosaic drawn from the rule's consensus: the average of the weights of every token the rule currently trusts. It changes as tokens are revealed, and is final once all 100 are — which nobody is obliged to complete.</figcaption>
+    </figure>
+  </section>
+
+  <section aria-labelledby="h-what">
+    <h2 id="h-what">What happened in the round</h2>
+    <p>One hundred clients were each given a share of the same small task and trained the same tiny network: five inputs, two hidden layers of eight units, one output — 129 whole numbers, each between −128 and 127. Eighty clients trained honestly. Twenty were Byzantine: some flipped the sign of their update, some added noise, some trained on scrambled labels, some shifted their weights a little, which is the hardest kind to spot.</p>
+    <p>Every client's 129 weights are published in the contract, and the contract's constructor refuses any other weights: their SHA-256 is written into its code. The training itself happened before deployment, in Python, from a fixed seed; the repository holds the script, the pinned environment and the hashes, so the file can be reproduced.</p>
+    <p>Each token holds one client. The image is what that client's network draws: for every tile of a 46 × 46 square the network is asked what belongs there, the answer is sorted into one of ten bands, and the bands become colours. A tile whose band differs from its neighbour above or to the left is drawn in ink, which is what outlines the shapes. One quarter is drawn and mirrored three times, so the mosaic is symmetric; a faint pattern of lighter and darker tiles is laid over the whole image, and is not mirrored.</p>
+  </section>
+
+  <section aria-labelledby="h-rule">
+    <h2 id="h-rule">The rule</h2>
+    <p>The contract does not know who was poisoned. When it is asked anything about the collection it runs this rule over the tokens revealed so far, in Solidity, on whatever weights those tokens hold:</p>
+    <ol class="steps">
+      <li>For each of the 129 positions, take the <b>lower median</b> of that position across all revealed tokens. That is the robust centre.</li>
+      <li>For each token, add up the absolute differences from that centre: one distance per token.</li>
+      <li>Take the <b>lower median</b> of those distances, and the lower median of the distances from it — the MAD. Any token whose distance is more than <b>median + 6 × MAD</b> is <b>rejected</b>.</li>
+      <li>The consensus is the truncated mean of the trusted tokens' weights, position by position.</li>
+    </ol>
+    <p>Below five revealed tokens nobody is rejected: there is not enough to take a median of. With all one hundred revealed and the weights as published, the rule rejects <b>13</b> tokens, every one of them poisoned. The other <b>7</b> poisoned clients stay trusted: their updates were small enough to sit inside the honest spread. No honest client is rejected. That is the point of the piece rather than a flaw in it — a robust rule buys safety by tolerating what it cannot distinguish.</p>
+    <p class="note">The rule's arithmetic is integer only, and the contract's result matches the Python reference exactly, for every token and every reveal order tested.</p>
+  </section>
+
+  <section aria-labelledby="h-look">
+    <h2 id="h-look">Trusted and rejected</h2>
+    <p>A trusted token is drawn in full colour: gold, lapis, ivory, crimson, emerald, ink. A rejected token is drawn in a tarnished version of the same palette, on a darker ground, and loses tiles: up to eight ragged round patches and sixteen single tiles, placed by the SHA-256 hashes of the token's own seed. Which tiles are lost never changes, and no rejected token loses more than 40.7% of its tiles — the patches stop once 135 tiles have gone.</p>
+    <p>Because the rule runs over the revealed tokens only, a token can move between the two looks while the collection is being minted. In simulations of a whole mint about twenty such changes happen, falling on about three tokens; one token can change ten times or more. Each change is announced on-chain in the way marketplaces listen for, and the metadata carries two traits: <b>Client</b>, the client the token holds, which never changes, and <b>Verdict</b>, which is <b>Trusted</b> or <b>Rejected</b> and is <b>not final</b> until all 100 tokens are revealed. Nothing obliges anyone to mint the rest, and there is no end date, so a verdict can stay open indefinitely.</p>
+  </section>
+
+  <section aria-labelledby="h-fair">
+    <h2 id="h-fair">Fairness, and its limits</h2>
+    <p>Which client a token holds is drawn from the hash of a block mined after the mint, from the clients not yet taken. Nobody can choose it. But that is not the same as nobody having an advantage. The contract's own header states six limits plainly; all six are here, in its order, followed by two that are about how the work was made rather than about the contract.</p>
+    <table>
+      <caption>The six limits in the contract's header, and two more</caption>
+      <tr><th scope="col">Limit</th><th scope="col">What it means</th></tr>
+      <tr><td>1. A block builder can choose clients</td><td>Whoever builds the block after an anchor block can try different contents until the hash suits them, and so choose the clients of the tokens anchored to the block before. For the block after deployment that is all 20 founder tokens. The weights and the roles are public, so such a builder knows which clients are loyal and which are traitors.</td></tr>
+      <tr><td>2. A waiting token's client can be worked out</td><td>A waiting token's seed is public before it is revealed. One block after its anchor, anyone can compute its client off-chain, provided every token ahead of it is revealed or computable too. Someone who does can buy or sell “unrevealed” tokens knowing what they are. That computation holds unless a token ahead of it is re-anchored.</td></tr>
+      <tr><td>3. A missed day changes the client</td><td>If nobody at all calls <code class="mono">reveal</code> for about 27 hours, a holder can let a seed they dislike expire and get another. It leaves a trace: a <code class="mono">Reanchored</code> event. Re-anchoring one token changes the clients left for the tokens behind it, so some of those change too — about 1 in 40 per re-roll, in simulation. Anyone, including any holder, can call <code class="mono">reveal</code> in time to prevent all of it.</td></tr>
+      <tr><td>4. The deployer could have re-rolled</td><td>The deployer can deploy more than once and keep the deployment whose founder tokens they prefer. Nothing on-chain links a discarded deployment to this one, so that cannot be checked from the chain.</td></tr>
+      <tr><td>5. The verdict is not fixed</td><td>Until all 100 are revealed a token's verdict can change each time another is revealed. Nothing obliges anyone to mint the rest, and there is no end date, so a verdict can stay open for ever.</td></tr>
+      <tr><td>6. The odds are public and move</td><td>The clients not yet assigned are public, and so is the verdict each will have once all 100 are revealed, because that depends only on the stored weights. So the odds of each mint are public and change during the mint, and someone who mints only when the odds suit them does better than someone who does not look. The last token's client is certain before it is minted, and the last few are nearly so. The owner receives the mint payments, so the owner can mint at no net cost beyond gas.</td></tr>
+      <tr><td>Anyone may reveal</td><td>A reveal is a public transaction. Someone who watches for a favourable block can time their own reveal, or reveal someone else's token. All it costs is gas.</td></tr>
+      <tr><td>Reproducibility was tested on one machine</td><td>The weights regenerate byte for byte from the published script on the environment named in the repository. This was tested on one type of machine only; no test on a second machine has been made, and none is planned.</td></tr>
+    </table>
+  </section>
+
+  <section aria-labelledby="h-chain">
+    <h2 id="h-chain">All of it on-chain</h2>
+    <p>There is no server, no image file and no off-chain store in this artwork. The weights, the activation tables, the rule, the colours and the drawing are all in the contract, and <code class="mono">tokenURI</code> returns the finished image inside the metadata. That read is the most expensive part of the piece: in the dearest state it costs about 11.9 million gas, which is free to call but more than some public endpoints will run. So this page draws the mosaics itself, from the same weights, by the same rule — and lets you check any one of them against the contract's own answer.</p>
+    <p class="note">The page keeps nothing but your light or dark choice and, while a mint is in progress, a note of that mint until its result is known. No cookies, no analytics, no accounts.</p>
+  </section>
+
+  <section aria-labelledby="h-where">
+    <h2 id="h-where">Where this sits</h2>
+    <p>Almost everything here has been done before, separately. The timeline is what we could
+    check against primary sources; the links go to them.</p>
+    <table>
+      <caption>What came before, and when</caption>
+      <tr><th scope="col">When</th><th scope="col">What</th></tr>
+      <tr><td>2018</td><td>The coordinate-wise median and the coordinate-wise trimmed mean &mdash; the family this contract's rule belongs to &mdash; are analysed as provably robust defences against Byzantine workers in distributed learning: <a href="https://proceedings.mlr.press/v80/yin18a.html" target="_blank" rel="noopener noreferrer">Yin, Chen, Ramchandran and Bartlett, ICML 2018</a>.</td></tr>
+      <tr><td>2019</td><td><a href="https://www.larvalabs.com/autoglyphs" target="_blank" rel="noopener noreferrer">Autoglyphs</a>: 512 works, which their makers call the first on-chain generative art on Ethereum.</td></tr>
+      <tr><td>August 2021</td><td>Fetch.ai launches <a href="https://medium.com/fetch-ai/fetch-ai-launches-new-nft-platform-for-ai-generated-art-9d16ab573b71" target="_blank" rel="noopener noreferrer">Colearn NFT Art</a>, also called <a href="https://medium.com/fetch-ai/walkthrough-on-fetch-ais-colearn-paint-f08134c21b06" target="_blank" rel="noopener noreferrer">CoLearn pAInt</a>: more than a hundred artists train one model together through a collective-learning framework and collectively own what it generates. Its announcement says the platform is controlled by smart contracts; it does not say where the learning ran.</td></tr>
+      <tr><td>2021</td><td>The earliest entry on the <a href="https://listofaimodelsthatarefullyonchain.com" target="_blank" rel="noopener noreferrer">list of fully on-chain AI models</a>: nahiko's three-neuron XOR network, its weights fixed in contract storage.</td></tr>
+      <tr><td>2023 to 2026</td><td>That list grows to thirteen models, among them Artificial After All (256 contracts, each with its own compressed network), a transformer that writes aphorisms, and &mdash; in 2026 &mdash; networks that are <i>trained</i> on-chain, one of them a perceptron that learns from settled questions on-chain.</td></tr>
+      <tr><td>2025</td><td>Akram and colleagues run Krum, the trimmed mean and the coordinate-wise median in smart contracts on Secret Network, on integer-quantised updates: <a href="https://doi.org/10.5220/0013188800003899" target="_blank" rel="noopener noreferrer">ICISSP 2025</a>. Their contracts run inside trusted hardware on encrypted inputs from clients the contract's owner approves, so the inputs and the per-client verdicts are not public, and the system was tested on the network's testnet.</td></tr>
+      <tr><td>Federation</td><td>By the same hand: one shared base model on-chain, with the contract drawing the average of every revealed token. <a href="https://www.federatedlearning.art" target="_blank" rel="noopener noreferrer">federatedlearning.art</a></td></tr>
+      <tr><td>Learned Flight</td><td>By the same hand: a learned flocking policy run in the EVM. <a href="https://www.learnedflight.com" target="_blank" rel="noopener noreferrer">learnedflight.com</a></td></tr>
+      <tr><td>Byzantine</td><td>The aggregation rule itself runs on-chain, over the tokens, and the verdict it reaches on a token is what that token looks like.</td></tr>
+    </table>
+    <h3>What seems to be new here</h3>
+    <p><b>Not the rule.</b> Filtering by a median and a median absolute deviation is ordinary
+    statistics, and the family this rule belongs to was analysed in 2018.
+    <b>Not a network on-chain.</b> Others have put neural networks inside Ethereum contracts
+    since 2021, some one network to a collection, some one to each token.
+    <b>Not training on-chain</b> — and this contract does not train at all: the hundred clients
+    trained off-chain in Python before deployment, and the contract only aggregates. By 2026
+    there are contracts that do train, one of them learning from settled questions on-chain.
+    <b>Not federated learning in an artwork.</b> Fetch.ai's platform did that in 2021.
+    <b>Not Byzantine-robust federated learning on a blockchain.</b> There is a research
+    literature on that, going back to about 2020. Most of it runs the robust rule off-chain and
+    uses the chain to record or pay; the few that run it in a contract do so inside trusted
+    hardware or on a permissioned chain, where the inputs and verdicts are not public.</p>
+    <p>What we have not found anywhere is the combination this contract makes, and none of that
+    literature is an artwork: the tokens <i>are</i> the hundred clients' updates, a
+    Byzantine-robust rule runs <i>on-chain</i> over the tokens that exist, and the verdict it
+    reaches on a token is that token's image &mdash; a verdict that can change as the rest are
+    minted. Here every input and every verdict is public on Ethereum mainnet, and any node can
+    recompute them with no special hardware. As far as we can tell this is the first artwork produced by Byzantine-robust
+    federated aggregation running on-chain. That is a
+    claim about what a search can find: a search cannot see an unindexed contract, so read it
+    as "we found none", not as "there are none". If you know of an earlier one, we would
+    rather hear it than not.</p>
+    <p>A technical paper on this collection and its two companions, Federation and Learned
+    Flight, is in preparation.</p>
+  </section>
+</main>
+
+<footer>
+  <p>Contract: <a id="a-contract" class="mono" href="#" target="_blank" rel="noopener noreferrer">—</a></p>
+  <p>To read Ethereum, this page sends requests from your browser to public nodes. They see your network address and which tokens you open. Your wallet address is not sent to them. If you mint or reveal, the page may ask them about that transaction's hash, which is publicly linked to your address.</p>
+  <p id="f-nodes" class="note"></p>
+  <p>The only places this page will ever send you are etherscan.io, machinequotient.com and the sources listed under “Where this sits”. It will never ask for a seed phrase or a private key. It is not investment advice.</p>
+  <p class="note">A <a href="https://machinequotient.com" target="_blank" rel="noopener noreferrer">Machine Quotient</a> project. Machine Quotient Ltd is registered in England and Wales, company number 17444151. Registered office: 71-75 Shelton Street, Covent Garden, London WC2H 9JQ.</p>
+</footer>
+
+<p id="live" class="sr" role="alert" aria-live="assertive"></p>
+
+<dialog id="dlg" aria-labelledby="d-title">
+  <h3 id="d-title">Token</h3>
+  <div class="frame" id="d-frame"></div>
+  <dl class="kv" aria-live="polite">
+    <dt>Client</dt><dd id="d-client">…</dd>
+    <dt>Verdict</dt><dd id="d-verdict">…</dd>
+    <dt>Owner</dt><dd id="d-owner" class="mono">…</dd>
+    <dt>Seed</dt><dd id="d-seed" class="mono">…</dd>
+  </dl>
+  <div id="d-check" class="status"></div>
+  <div class="row">
+    <button type="button" id="d-verify" class="ghost">Check against the chain</button>
+    <a id="d-link" href="#" target="_blank" rel="noopener noreferrer">Etherscan</a>
+    <button type="button" id="d-close">Close</button>
+  </div>
+</dialog>
+
+<dialog id="dlg-wallet" aria-labelledby="w-title">
+  <h3 id="w-title">Which wallet?</h3>
+  <p class="note">More than one wallet is offering itself to this page. Choose the one you want to use.</p>
+  <div class="row" id="w-list"></div>
+  <div class="row"><button type="button" id="w-cancel" class="ghost">Cancel</button></div>
+</dialog>
+
+<dialog id="dlg-forget" aria-labelledby="g-title">
+  <h3 id="g-title">Forget this mint?</h3>
+  <p>Only forget it if your wallet or Etherscan shows the transaction failed, was cancelled or was never sent. If it is still pending, cancel it in your wallet first.</p>
+  <div class="row">
+    <button type="button" id="g-no" class="ghost">Keep waiting</button>
+    <button type="button" id="g-yes">Yes, forget it</button>
+  </div>
+</dialog>
+
+<script>
+/*__PORT__*/
+
+/*__MONEY__*/
+
+/*__PAGE__*/
+</script>
+</body>
+</html>
