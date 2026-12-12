@@ -23,7 +23,7 @@ shows the verdict the rule reaches on it.
 | `scripts/` | Deploy, reveal and mint scripts, and the gas measurement used in the paper |
 | `deployments/` | The mainnet deployment record and constructor arguments (all of it public on-chain) |
 | `website/` | Source and tests of the website |
-| `analysis/` | The paper's partial-reveal simulation, its off-chain comparison with Krum, Multi-Krum and the trimmed mean, and its mainnet gas measurements |
+| `analysis/` | The paper's partial-reveal simulation, its off-chain comparison with Krum, Multi-Krum and the trimmed mean, its evaluation over 20 retrained rounds, its sweep of the MAD multiplier and adaptive-attacker tests, and its mainnet gas measurements |
 
 ## Reproducing
 
@@ -56,6 +56,13 @@ The paper's analysis (needs numpy and pandas), run from the repository root:
 
 ```
 python analysis/partial_reveal_and_comparison.py .
+```
+
+The evaluation over 20 retrained rounds, the sweep of the MAD multiplier and the adaptive attackers retrain the round with seeds 1 to 20, so they need the pinned environment above (about 15 minutes on two cores):
+
+```
+python analysis/multi_seed.py
+python analysis/adaptive_and_k_sweep.py
 ```
 
 `analysis/measure_gas.ps1` and `analysis/measure_gas_bisect.ps1` measure `tokenURI` gas on mainnet
