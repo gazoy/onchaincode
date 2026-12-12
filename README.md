@@ -17,6 +17,8 @@ shows the verdict the rule reaches on it.
 | `data/weights.json` | The stored weights of all 100 clients, and each client's role (published for verification only; the contract never reads the roles) |
 | `fl/reference.py` | The integer aggregation rule, written to match the contract bit for bit |
 | `fl/render_reference.py` | The normative renderer: the exact SVG bytes the contract must return |
+| `fl/export_fixture.py` | Generates the activation tables, weights hash and test fixtures from the reference |
+| `preview/` | Preview sheets of the mosaics (`onchain_look.py` draws the real on-chain images; `render.py` is a non-normative impression) |
 | `fl/evaluate.py`, `fl/flips.py` | What the rule decides at full reveal, and how verdicts change during a mint |
 | `contracts/` | The Solidity source (Solidity 0.8.39, `viaIR`, `cancun`) |
 | `test/` | Hardhat tests, including byte-for-byte comparison of `tokenURI` with the Python reference and gas measurements |
@@ -35,8 +37,10 @@ python fl/flips.py 40                # verdict changes during simulated mints
 ```
 
 Training reproduces `data/weights.json` only in the pinned environment listed in
-`fl/requirements.txt` (Linux x86-64 with AVX2/FMA, CPython 3.13, numpy 2.5.3); elsewhere
-`fl/train_round.py` refuses to run, because float training gives different weights:
+`fl/requirements.txt` (Linux x86-64 with AVX2/FMA, CPython 3.13, numpy 2.5.3). On another machine
+type, CPU feature level, numpy version or OpenBLAS kernel, `fl/train_round.py` refuses to run, because
+float training gives different weights; it does not check the operating system or Python version,
+but its final hash comparison guards the result:
 
 ```
 python -m pip install --require-hashes -r fl/requirements.txt
@@ -58,11 +62,12 @@ The paper's analysis (needs numpy and pandas), run from the repository root:
 python analysis/partial_reveal_and_comparison.py .
 ```
 
-The evaluation over 20 retrained rounds, the sweep of the MAD multiplier and the adaptive attackers retrain the round with seeds 1 to 20, so they need the pinned environment above (about 15 minutes on two cores):
+The evaluation over 20 retrained rounds, the sweep of the MAD multiplier and the adaptive attackers retrain the round with seeds 1 to 20, so they need the pinned environment above (about 15 minutes on two cores). Unlike `fl/train_round.py`, these scripts do not check the environment: elsewhere they run but give numbers that differ from the CSVs here.
 
 ```
 python analysis/multi_seed.py
 python analysis/adaptive_and_k_sweep.py
+python analysis/alternative_realisations.py   # retrains three times with other CPU code paths (Section 7.1)
 ```
 
 `analysis/measure_gas.ps1` and `analysis/measure_gas_bisect.ps1` measure `tokenURI` gas on mainnet

@@ -1,8 +1,9 @@
 # The exact environment that produced data/weights.json:
 #   Linux, x86-64 with AVX2 and FMA, CPython 3.13, the wheels below.
 # Install with:  python -m pip install --require-hashes -r fl/requirements.txt
-# Any other platform, CPU feature level or version of these packages is refused by
-# fl/train_round.py, because it produces different weights.
+# Another machine type, CPU feature level, numpy version or OpenBLAS kernel is refused by
+# fl/train_round.py, because it produces different weights; the operating system and Python
+# version are not checked, but the final hash comparison is.
 numpy==2.5.3 \
     --hash=sha256:a5fa86b80fd24bcd1aff83ad23be44ea323de3f787be8f8b15d4a65621e25321
 threadpoolctl==3.7.0 \
